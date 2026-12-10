@@ -1,5 +1,7 @@
 # AirShutter
 
+**简体中文** | [English](README_EN.md)
+
 **无需数据线，通过 Wi-Fi 查相机快门数（开源免费 / 跨平台单文件）**  
 **Cable-free Camera Shutter Counter over Wi-Fi (Open-source, Free, Single Binary)**
 

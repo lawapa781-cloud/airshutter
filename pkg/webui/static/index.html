@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AirShutter — 无需数据线，Wi-Fi 查相机快门</title>
+  <title>AirShutter — Cable-free Wi-Fi Camera Shutter Counter</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -13,8 +13,6 @@
       --muted: #94a3b8;
       --accent: #38bdf8;
       --accent-hover: #0ea5e9;
-      --success: #22c55e;
-      --danger: #ef4444;
     }
     * { box-sizing: border-box; }
     body {
@@ -43,7 +41,8 @@
       border-radius: 8px;
       font-size: 14px;
     }
-    h1 { margin: 0; font-size: 22px; font-weight: 700; }
+    h1 { margin: 0; font-size: 20px; font-weight: 700; }
+    .header-right { display: flex; align-items: center; gap: 8px; }
     .safety-pill {
       font-size: 12px;
       color: #86efac;
@@ -51,6 +50,15 @@
       border: 1px solid rgba(34, 197, 94, 0.35);
       padding: 5px 10px;
       border-radius: 999px;
+    }
+    .lang-btn {
+      font-size: 12px;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
     }
     .panel {
       background: var(--card);
@@ -75,7 +83,7 @@
     }
     input:focus { border-color: var(--accent); }
     button {
-      padding: 11px 18px;
+      padding: 11px 16px;
       border-radius: 10px;
       border: none;
       font-size: 14px;
@@ -153,16 +161,19 @@
     <header>
       <div class="brand">
         <span class="brand-badge">AirShutter</span>
-        <h1>无需数据线 · Wi-Fi 查相机快门</h1>
+        <h1 id="pageTitle">无需数据线 · Wi-Fi 查相机快门</h1>
       </div>
-      <span class="safety-pill">严格只读 · 零写入指令</span>
+      <div class="header-right">
+        <span class="safety-pill" id="safetyPill">严格只读 · 零写入指令</span>
+        <button class="lang-btn" id="langBtn">English</button>
+      </div>
     </header>
 
     <section class="panel">
       <div class="row">
         <div class="field">
-          <label for="ipInput">相机局域网 IP 地址</label>
-          <input id="ipInput" type="text" placeholder="例如 192.168.31.7" />
+          <label for="ipInput" id="ipLabel">相机局域网 IP 地址</label>
+          <input id="ipInput" type="text" placeholder="e.g. 192.168.31.7" />
         </div>
         <button id="scanBtn" class="btn-secondary">自动扫描相机</button>
         <button id="readBtn" class="btn-primary">一键读取快门</button>
@@ -171,20 +182,12 @@
       <div id="discoveredList" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;"></div>
       <div class="hint">
         <details>
-          <summary style="cursor:pointer;color:#38bdf8;font-weight:600;">📖 第一次用？点击查看佳能相机 Wi-Fi 5 步连接教程</summary>
-          <ol style="margin:8px 0 0;padding-left:18px;line-height:1.7;color:#cbd5e1;">
-            <li>打开相机菜单点进 <strong>Wi-Fi 功能</strong>（进入历史设备界面）→ 点击屏幕右侧的 <strong>向右箭头</strong> 进入连接新设备界面 → 选择 <strong>笔记本电脑图标</strong>；</li>
-            <li>点击 <strong>注册要连接的设备</strong>；</li>
-            <li>在 Wi-Fi 列表里选择<strong>和电脑同一个路由器 Wi-Fi</strong>，输入密码连上；</li>
-            <li>点击 <strong>开始配对设备 → 确定</strong>；</li>
-            <li>当相机屏幕显示 <strong>“正在进行与计算机的连接 / 启动计算机上的 EOS Utility”</strong> 时，回到本页面点 <strong>自动扫描相机</strong> → <strong>一键读取快门</strong>（若相机弹出确认请按 <strong>SET</strong>；提示：该界面停留约 1～2 分钟无操作会自动省电退出，建议先开好本页面再操作相机）。</li>
-          </ol>
+          <summary id="guideSummary" style="cursor:pointer;color:#38bdf8;font-weight:600;">📖 第一次用？点击查看佳能相机 Wi-Fi 5 步连接教程</summary>
+          <ol id="guideList" style="margin:8px 0 0;padding-left:18px;line-height:1.7;color:#cbd5e1;"></ol>
         </details>
       </div>
       <div id="statusBox" class="status"></div>
-      <div id="troubleshootBox" class="hint" style="display:none;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.25);padding:10px 12px;border-radius:10px;color:#fca5a5;">
-        <strong>排查建议：</strong>1) Mac 若弹出“允许访问本地网络”请点允许；2) 确认相机未息屏且停留在“启动 EOS Utility”界面；3) 确认相机与电脑连在同一个路由器下。
-      </div>
+      <div id="troubleshootBox" class="hint" style="display:none;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.25);padding:10px 12px;border-radius:10px;color:#fca5a5;"></div>
     </section>
 
     <section id="resultCard" class="result-card">
@@ -197,11 +200,11 @@
       </div>
       <div class="metrics">
         <div class="metric">
-          <div class="metric-label">快门释放次数 (Shutter)</div>
+          <div class="metric-label" id="lblShutter">快门释放次数 (Shutter)</div>
           <div id="resShutter" class="metric-value">—</div>
         </div>
         <div class="metric">
-          <div class="metric-label">反光板次数 (Mirror)</div>
+          <div class="metric-label" id="lblMirror">反光板次数 (Mirror)</div>
           <div id="resMirror" class="metric-value">—</div>
         </div>
       </div>
@@ -215,6 +218,93 @@
   </div>
 
   <script>
+    const dict = {
+      zh: {
+        title: '无需数据线 · Wi-Fi 查相机快门',
+        safety: '严格只读 · 零写入指令',
+        ipLabel: '相机局域网 IP 地址',
+        scan: '自动扫描相机',
+        read: '一键读取快门',
+        probe: '仅探测连通性',
+        guideSummary: '📖 第一次用？点击查看佳能相机 Wi-Fi 5 步连接教程',
+        guideSteps: [
+          '打开相机菜单点进 <strong>Wi-Fi 功能</strong>（进入历史设备界面）→ 点击屏幕右侧的 <strong>向右箭头</strong> 进入连接新设备界面 → 选择 <strong>笔记本电脑图标</strong>；',
+          '点击 <strong>注册要连接的设备</strong>；',
+          '在 Wi-Fi 列表里选择<strong>和电脑同一个路由器 Wi-Fi</strong>，输入密码连上；',
+          '点击 <strong>开始配对设备 → 确定</strong>；',
+          '当相机屏幕显示 <strong>“正在进行与计算机的连接 / 启动计算机上的 EOS Utility”</strong> 时，回到本页面点 <strong>自动扫描相机</strong> → <strong>一键读取快门</strong>（若相机弹出确认请按 <strong>SET</strong>；提示：该界面停留约 1～2 分钟无操作会自动省电退出，建议先开好本页面再操作相机）。'
+        ],
+        troubleshoot: '<strong>排查建议：</strong>1) Mac 若弹出“允许访问本地网络”请点允许；2) 确认相机未息屏且停留在“启动 EOS Utility”界面；3) 确认相机与电脑连在同一个路由器下。',
+        badge: 'Wi-Fi 只读实测',
+        lblShutter: '快门释放次数 (Shutter)',
+        lblMirror: '反光板次数 (Mirror)',
+        savePng: '保存验机卡片 PNG',
+        toggleLog: '查看脱敏诊断日志',
+        copyLog: '复制日志',
+        scanning: '正在扫描局域网内的佳能 Wi-Fi 相机 (mDNS)...',
+        notFound: '未扫描到相机，请确认相机已连入同一路由器并处于配对界面，或手动输入 IP。',
+        foundPrefix: '已发现 ',
+        foundSuffix: ' 台相机，已自动填入 ',
+        connecting: '正在通过 Wi-Fi (PTP/IP) 连接相机，请留意相机屏幕是否有确认提示...',
+        readOk: '读取成功！已安全关闭工厂通道与 PTP 会话。',
+        probeOk: '探测成功！可点击“一键读取快门”获取计数。',
+        copied: '已复制脱敏诊断日志到剪贴板。',
+        enterIp: '请输入相机 IP 地址',
+        probeOnly: '仅探测',
+        fw: '固件',
+        sn: '序列号',
+        cardHeader: 'AirShutter · Wi-Fi 相机验机报告 (只读实测)',
+        cardFw: '固件版本',
+        cardSn: '序列号(脱敏)',
+        cardTime: '检测时间',
+        cardProto: '协议: PTP/IP (0x9052/0x9053 Read-Only)',
+        langBtn: 'English'
+      },
+      en: {
+        title: 'Cable-free Wi-Fi Shutter Counter',
+        safety: 'Strictly Read-Only',
+        ipLabel: 'Camera LAN IP Address',
+        scan: 'Auto Scan Camera',
+        read: 'Read Shutter Count',
+        probe: 'Probe Only',
+        guideSummary: '📖 First time? Click for the 5-step Canon Wi-Fi setup guide',
+        guideSteps: [
+          'Open camera menu → <strong>Wi-Fi Function</strong> (history screen) → tap the <strong>right arrow</strong> → select the <strong>Laptop icon</strong>;',
+          'Tap <strong>Register a device for connection</strong>;',
+          'Choose the <strong>same Wi-Fi router</strong> as your computer and enter the password;',
+          'Tap <strong>Start pairing devices → OK</strong>;',
+          'When the camera shows <strong>"Start EOS Utility on computer"</strong>, click <strong>Auto Scan Camera</strong> → <strong>Read Shutter Count</strong> (press <strong>SET</strong> on the camera if prompted; note: camera exits pairing after ~1–2 min of inactivity).'
+        ],
+        troubleshoot: '<strong>Troubleshooting:</strong> 1) Allow Local Network access if macOS prompts; 2) Ensure camera is awake on the "Start EOS Utility" screen; 3) Confirm camera and computer share the same router.',
+        badge: 'Wi-Fi Read-Only Verified',
+        lblShutter: 'Shutter Actuations',
+        lblMirror: 'Mirror Actuations',
+        savePng: 'Save Verification Card PNG',
+        toggleLog: 'Diagnostic Log',
+        copyLog: 'Copy Log',
+        scanning: 'Scanning local network for Canon Wi-Fi cameras (mDNS)...',
+        notFound: 'No camera discovered. Confirm the camera is on the same router in pairing mode, or enter its IP manually.',
+        foundPrefix: 'Found ',
+        foundSuffix: ' camera(s), auto-filled ',
+        connecting: 'Connecting over Wi-Fi (PTP/IP)... check your camera screen for pairing confirmation.',
+        readOk: 'Read succeeded! Factory channel and PTP session closed safely.',
+        probeOk: 'Probe succeeded! Click "Read Shutter Count" to query counters.',
+        copied: 'Sanitized diagnostic log copied to clipboard.',
+        enterIp: 'Please enter the camera IP address.',
+        probeOnly: 'Probe Only',
+        fw: 'Firmware',
+        sn: 'Serial',
+        cardHeader: 'AirShutter · Wi-Fi Camera Verification Report (Read-Only)',
+        cardFw: 'Firmware',
+        cardSn: 'Serial (Masked)',
+        cardTime: 'Timestamp',
+        cardProto: 'Protocol: PTP/IP (0x9052/0x9053 Read-Only)',
+        langBtn: '简体中文'
+      }
+    };
+
+    let lang = (navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en';
+
     const ipInput = document.getElementById('ipInput');
     const scanBtn = document.getElementById('scanBtn');
     const discoveredList = document.getElementById('discoveredList');
@@ -231,9 +321,40 @@
     const saveCardBtn = document.getElementById('saveCardBtn');
     const toggleLogBtn = document.getElementById('toggleLogBtn');
     const copyLogBtn = document.getElementById('copyLogBtn');
+    const langBtn = document.getElementById('langBtn');
 
     ipInput.value = localStorage.getItem('airshutter_last_ip') || '192.168.31.7';
     let lastResult = null;
+
+    function applyLang() {
+      const t = dict[lang];
+      document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+      document.getElementById('pageTitle').textContent = t.title;
+      document.getElementById('safetyPill').textContent = t.safety;
+      document.getElementById('ipLabel').textContent = t.ipLabel;
+      scanBtn.textContent = t.scan;
+      readBtn.textContent = t.read;
+      probeBtn.textContent = t.probe;
+      document.getElementById('guideSummary').textContent = t.guideSummary;
+      document.getElementById('guideList').innerHTML = t.guideSteps.map(s => `<li>${s}</li>`).join('');
+      troubleshootBox.innerHTML = t.troubleshoot;
+      document.getElementById('resBadge').textContent = t.badge;
+      document.getElementById('lblShutter').textContent = t.lblShutter;
+      document.getElementById('lblMirror').textContent = t.lblMirror;
+      saveCardBtn.textContent = t.savePng;
+      toggleLogBtn.textContent = t.toggleLog;
+      copyLogBtn.textContent = t.copyLog;
+      langBtn.textContent = t.langBtn;
+      if (lastResult) {
+        resMeta.textContent = `${t.fw} ${lastResult.firmware || '-'} · ${t.sn} ${lastResult.maskedSerial || '-'} · ${lastResult.timestamp}`;
+        resShutter.textContent = lastResult.hasShutter ? lastResult.shutterCount.toLocaleString() : t.probeOnly;
+      }
+    }
+
+    langBtn.addEventListener('click', () => {
+      lang = lang === 'zh' ? 'en' : 'zh';
+      applyLang();
+    });
 
     function setStatus(type, msg) {
       statusBox.className = 'status ' + type;
@@ -248,15 +369,16 @@
     }
 
     scanBtn.addEventListener('click', async () => {
+      const t = dict[lang];
       setLoading(true);
       discoveredList.innerHTML = '';
-      setStatus('info', '正在扫描局域网内的佳能 Wi-Fi 相机 (mDNS)...');
+      setStatus('info', t.scanning);
       try {
         const resp = await fetch('/api/discover');
         const data = await resp.json();
         const cams = data.cameras || [];
         if (cams.length === 0) {
-          setStatus('err', '未扫描到相机，请确认相机已连入同一路由器并处于配对界面，或手动输入 IP。');
+          setStatus('err', t.notFound);
           return;
         }
         ipInput.value = cams[0].ip;
@@ -270,23 +392,24 @@
           btn.onclick = () => { ipInput.value = c.ip; };
           discoveredList.appendChild(btn);
         });
-        setStatus('info', `已发现 ${cams.length} 台相机，已自动填入 ${cams[0].ip}！`);
+        setStatus('info', `${t.foundPrefix}${cams.length}${t.foundSuffix}${cams[0].ip}`);
       } catch (e) {
-        setStatus('err', '扫描失败: ' + e.message);
+        setStatus('err', e.message);
       } finally {
         setLoading(false);
       }
     });
 
     async function callApi(endpoint) {
+      const t = dict[lang];
       const ip = ipInput.value.trim();
       if (!ip) {
-        setStatus('err', '请输入相机 IP 地址');
+        setStatus('err', t.enterIp);
         return;
       }
       localStorage.setItem('airshutter_last_ip', ip);
       setLoading(true);
-      setStatus('info', '正在通过 Wi-Fi (PTP/IP) 连接相机，请留意相机屏幕是否有确认提示...');
+      setStatus('info', t.connecting);
       try {
         const resp = await fetch(endpoint, {
           method: 'POST',
@@ -295,19 +418,19 @@
         });
         const data = await resp.json();
         if (!resp.ok || data.error) {
-          setStatus('err', data.error || '请求失败');
+          setStatus('err', data.error || 'Request failed');
           return;
         }
         lastResult = data;
         resultCard.classList.add('visible');
         resModel.textContent = data.model || 'Unknown Camera';
-        resMeta.textContent = `固件 ${data.firmware || '-'} · 序列号 ${data.maskedSerial || '-'} · ${data.timestamp}`;
-        resShutter.textContent = data.hasShutter ? data.shutterCount.toLocaleString() : '仅探测';
+        resMeta.textContent = `${t.fw} ${data.firmware || '-'} · ${t.sn} ${data.maskedSerial || '-'} · ${data.timestamp}`;
+        resShutter.textContent = data.hasShutter ? data.shutterCount.toLocaleString() : t.probeOnly;
         resMirror.textContent = data.hasMirror ? data.mirrorCount.toLocaleString() : '—';
         diagLog.textContent = data.diagnosticLog || '';
-        setStatus('info', data.hasShutter ? '读取成功！已安全关闭工厂通道与 PTP 会话。' : '探测成功！可点击“一键读取快门”获取计数。');
+        setStatus('info', data.hasShutter ? t.readOk : t.probeOk);
       } catch (e) {
-        setStatus('err', '网络请求异常: ' + e.message);
+        setStatus('err', e.message);
       } finally {
         setLoading(false);
       }
@@ -323,11 +446,12 @@
     copyLogBtn.addEventListener('click', async () => {
       if (!lastResult || !lastResult.diagnosticLog) return;
       await navigator.clipboard.writeText(lastResult.diagnosticLog);
-      setStatus('info', '已复制脱敏诊断日志到剪贴板。');
+      setStatus('info', dict[lang].copied);
     });
 
     saveCardBtn.addEventListener('click', () => {
       if (!lastResult) return;
+      const t = dict[lang];
       const canvas = document.createElement('canvas');
       canvas.width = 960;
       canvas.height = 520;
@@ -345,7 +469,7 @@
 
       ctx.fillStyle = '#38bdf8';
       ctx.font = 'bold 26px -apple-system, sans-serif';
-      ctx.fillText('AirShutter · Wi-Fi 相机验机报告 (只读实测)', 56, 78);
+      ctx.fillText(t.cardHeader, 56, 78);
 
       ctx.fillStyle = '#f8fafc';
       ctx.font = 'bold 40px -apple-system, sans-serif';
@@ -353,7 +477,7 @@
 
       ctx.fillStyle = '#94a3b8';
       ctx.font = '22px -apple-system, sans-serif';
-      ctx.fillText(`固件版本: ${lastResult.firmware || '-'}    序列号(脱敏): ${lastResult.maskedSerial || '-'}`, 56, 188);
+      ctx.fillText(`${t.cardFw}: ${lastResult.firmware || '-'}    ${t.cardSn}: ${lastResult.maskedSerial || '-'}`, 56, 188);
 
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(56, 224, 405, 165);
@@ -365,8 +489,8 @@
 
       ctx.fillStyle = '#94a3b8';
       ctx.font = '22px -apple-system, sans-serif';
-      ctx.fillText('快门释放次数 (Shutter)', 84, 272);
-      ctx.fillText('反光板次数 (Mirror)', 527, 272);
+      ctx.fillText(t.lblShutter, 84, 272);
+      ctx.fillText(t.lblMirror, 527, 272);
 
       ctx.fillStyle = '#38bdf8';
       ctx.font = 'bold 58px -apple-system, sans-serif';
@@ -375,13 +499,15 @@
 
       ctx.fillStyle = '#64748b';
       ctx.font = '20px -apple-system, sans-serif';
-      ctx.fillText(`检测时间: ${lastResult.timestamp}    协议: PTP/IP (0x9052/0x9053 Read-Only)`, 56, 452);
+      ctx.fillText(`${t.cardTime}: ${lastResult.timestamp}    ${t.cardProto}`, 56, 452);
 
       const link = document.createElement('a');
       link.download = `airshutter-${(lastResult.model || 'camera').replace(/\s+/g, '_')}.png`;
       link.href = canvas.toDataURL('image/png');
       link.click();
     });
+
+    applyLang();
   </script>
 </body>
 </html>

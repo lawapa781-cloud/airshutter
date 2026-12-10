@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AirShutter — 无需数据线，通过 Wi-Fi 查相机快门数（开源免费）</title>
+  <title>AirShutter — Cable-free Wi-Fi Camera Shutter Counter</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -30,10 +30,22 @@
       justify-content: space-between;
       align-items: center;
       margin-bottom: 56px;
+      gap: 12px;
+      flex-wrap: wrap;
     }
     .logo { font-weight: 800; font-size: 20px; letter-spacing: 0.3px; }
     .logo span { color: var(--accent); }
-    .nav-links { display: flex; gap: 20px; font-size: 14px; }
+    .nav-links { display: flex; gap: 18px; font-size: 14px; align-items: center; }
+    .lang-btn {
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
     .hero { text-align: center; margin-bottom: 56px; }
     .pill {
       display: inline-block;
@@ -46,7 +58,7 @@
       margin-bottom: 16px;
     }
     h1 { font-size: clamp(28px, 5vw, 44px); margin: 0 0 16px; line-height: 1.2; }
-    .subtitle { color: var(--muted); font-size: 17px; max-width: 660px; margin: 0 auto 28px; }
+    .subtitle { color: var(--muted); font-size: 17px; max-width: 680px; margin: 0 auto 28px; }
     .cta-row { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
     .btn {
       padding: 12px 24px;
@@ -73,10 +85,7 @@
       padding: 24px;
       transition: transform 0.18s ease, border-color 0.18s ease;
     }
-    .card:hover {
-      transform: translateY(-2px);
-      border-color: rgba(56, 189, 248, 0.45);
-    }
+    .card:hover { transform: translateY(-2px); border-color: rgba(56, 189, 248, 0.45); }
     .card h3 { margin: 0 0 8px; font-size: 17px; }
     .card p { margin: 0; color: var(--muted); font-size: 14px; }
     .section { margin-bottom: 56px; scroll-margin-top: 24px; }
@@ -103,9 +112,7 @@
       font-size: 14px;
       line-height: 1.9;
     }
-    .highlight-flash {
-      animation: flashBorder 1.2s ease;
-    }
+    .highlight-flash { animation: flashBorder 1.2s ease; }
     @keyframes flashBorder {
       0% { box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.8); }
       100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
@@ -118,94 +125,58 @@
     <nav>
       <div class="logo">Air<span>Shutter</span></div>
       <div class="nav-links">
-        <a href="#guide">连接教程</a>
-        <a href="#models">支持机型</a>
-        <a href="https://github.com/lawapa781-cloud/airshutter" target="_blank">GitHub 源码</a>
+        <a href="#guide" data-i18n="navGuide">连接教程</a>
+        <a href="#models" data-i18n="navModels">支持机型</a>
+        <a href="https://github.com/lawapa781-cloud/airshutter" target="_blank" data-i18n="navRepo">GitHub 源码</a>
+        <button class="lang-btn" id="langToggle">EN / 中文</button>
       </div>
     </nav>
 
     <section class="hero">
-      <div class="pill">开源免费 · 严格只读 · 无线直连</div>
-      <h1>无需数据线，通过 Wi-Fi 查相机快门</h1>
-      <p class="subtitle">
+      <div class="pill" data-i18n="heroPill">开源免费 · 严格只读 · 无线直连</div>
+      <h1 data-i18n="heroTitle">无需数据线，通过 Wi-Fi 查相机快门</h1>
+      <p class="subtitle" data-i18n="heroSub">
         专为“照片里不写快门数、传统必须插数据线才能查看”的佳能相机打造。
-        Win / Mac / Linux 单文件双击即用，连接同一局域网 Wi-Fi 即可 3 分钟生成高清验机报告图。
+        Win / Mac / Linux 单文件双击即用，无需上传任何照片，3 分钟生成高清验机报告图。
       </p>
       <div class="cta-row">
-        <a class="btn btn-primary" href="https://github.com/lawapa781-cloud/airshutter/releases" target="_blank">下载客户端 (Win / Mac / Linux)</a>
-        <a class="btn btn-outline" id="viewModelsBtn" href="#models">查看支持机型</a>
+        <a class="btn btn-primary" href="https://github.com/lawapa781-cloud/airshutter/releases" target="_blank" data-i18n="ctaDownload">下载客户端 (Win / Mac / Linux)</a>
+        <a class="btn btn-outline" id="viewModelsBtn" href="#models" data-i18n="ctaModels">查看支持机型</a>
       </div>
     </section>
 
     <section class="grid">
       <div class="card">
-        <h3>免数据线 · 自动扫描</h3>
-        <p>无需翻找专用相机线或安装驱动，相机连入同一路由器后支持一键自动扫描局域网 IP。</p>
+        <h3 data-i18n="f1Title">无需数据线 · 自动扫描</h3>
+        <p data-i18n="f1Desc">不用找冷门相机线或装驱动，也不用上传照片，连入同一路由器即可一键扫描局域网 IP。</p>
       </div>
       <div class="card">
-        <h3>铁律级只读安全</h3>
-        <p>代码内仅白名单允许 3 条只读指令，绝不写入或修改机身任何参数，开源代码公开可审计。</p>
+        <h3 data-i18n="f2Title">铁律级只读安全</h3>
+        <p data-i18n="f2Desc">代码内仅白名单允许 3 条只读指令，绝不写入或修改机身任何参数，开源代码公开可审计。</p>
       </div>
       <div class="card">
-        <h3>一键生成验机卡片</h3>
-        <p>本地网页界面支持直接导出带型号、固件、脱敏序列号、快门数与时间戳的 PNG 验机图。</p>
+        <h3 data-i18n="f3Title">一键生成验机卡片</h3>
+        <p data-i18n="f3Desc">本地网页界面支持直接导出带型号、固件、脱敏序列号、快门数与时间戳的 PNG 验机图。</p>
       </div>
     </section>
 
     <section id="guide" class="section">
-      <h2 class="section-title">佳能相机 5 步快速连接</h2>
-      <ol class="steps">
-        <li>先在电脑上打开 <strong>AirShutter</strong> 网页界面。</li>
-        <li>在相机菜单点进 <strong>Wi-Fi 功能</strong>（进入历史设备界面）→ 点击屏幕右侧的 <strong>向右箭头</strong> 进入连接新设备界面 → 选择 <strong>笔记本电脑图标</strong>。</li>
-        <li>点击 <strong>注册要连接的设备</strong>，在 Wi-Fi 列表里选择 <strong>和电脑同一个路由器 Wi-Fi</strong> 并输入密码。</li>
-        <li>点击 <strong>开始配对设备 → 确定</strong>，相机屏幕将显示“正在进行与计算机的连接 / 启动计算机上的 EOS Utility”。</li>
-        <li>回到电脑点 <strong>自动扫描相机 → 一键读取快门</strong>（相机弹出确认时按 <strong>SET</strong>），即可出结果并导出验机卡片（注：该界面停留约 1～2 分钟无连接会自动省电退出）。</li>
-      </ol>
+      <h2 class="section-title" data-i18n="guideTitle">佳能相机 5 步快速连接</h2>
+      <ol class="steps" id="guideSteps"></ol>
     </section>
 
     <section id="models" class="section">
-      <h2 class="section-title">支持机型一览</h2>
+      <h2 class="section-title" data-i18n="modelsTitle">支持机型一览</h2>
       <table id="modelsTable">
         <thead>
           <tr>
-            <th>类别</th>
-            <th>机型列表</th>
-            <th>支持状态</th>
-            <th>说明</th>
+            <th data-i18n="thCat">类别</th>
+            <th data-i18n="thModel">机型列表</th>
+            <th data-i18n="thStatus">支持状态</th>
+            <th data-i18n="thNote">说明</th>
           </tr>
         </thead>
-        <tbody>
-          <tr>
-            <td>已真机实测</td>
-            <td><strong>Canon EOS 77D</strong>（固件 3-1.0.2）</td>
-            <td style="color:#4ade80;">✅ 实测精确</td>
-            <td>快门数 + 反光板数均通过多张拍照差值核验</td>
-          </tr>
-          <tr>
-            <td>入门 / 进阶单反</td>
-            <td>750D、760D、800D、850D、200D、200D II</td>
-            <td style="color:#38bdf8;">🧪 高概率兼容</td>
-            <td>自带 Wi-Fi 且同代架构，可先用“仅探测连通性”免费验证</td>
-          </tr>
-          <tr>
-            <td>中高端单反</td>
-            <td>70D、80D、90D、6D、6D Mark II、5D Mark IV</td>
-            <td style="color:#38bdf8;">🧪 高概率兼容</td>
-            <td>其中 5D4 地址已在参考开源项目中通过 USB 验证</td>
-          </tr>
-          <tr>
-            <td>佳能微单</td>
-            <td>M5、M6、M6 II、M50、M50 II、M100、M200、EOS R / RP</td>
-            <td style="color:#38bdf8;">🧪 待众包实测</td>
-            <td>无反光板机型会自动跳过反光板计数，仅显示快门数；R5/R6/R7/R8 等新款需先探测</td>
-          </tr>
-          <tr>
-            <td>暂不支持</td>
-            <td>无 Wi-Fi 老机身（如 5D3、700D、60D 等）及其他品牌</td>
-            <td style="color:#9ca3af;">— 暂不支持</td>
-            <td>无内置无线模块，需通过传统 USB 数据线方式读取</td>
-          </tr>
-        </tbody>
+        <tbody id="modelsBody"></tbody>
       </table>
     </section>
 
@@ -215,15 +186,104 @@
   </div>
 
   <script>
+    const i18n = {
+      zh: {
+        navGuide: '连接教程',
+        navModels: '支持机型',
+        navRepo: 'GitHub 源码',
+        heroPill: '开源免费 · 严格只读 · 无线直连',
+        heroTitle: '无需数据线，通过 Wi-Fi 查相机快门',
+        heroSub: '专为“照片里不写快门数、传统必须插数据线才能查看”的佳能相机打造。Win / Mac / Linux 单文件双击即用，无需上传任何照片，3 分钟生成高清验机报告图。',
+        ctaDownload: '下载客户端 (Win / Mac / Linux)',
+        ctaModels: '查看支持机型',
+        f1Title: '无需数据线 · 自动扫描',
+        f1Desc: '不用找冷门相机线或装驱动，也不用上传照片，连入同一路由器即可一键扫描局域网 IP。',
+        f2Title: '铁律级只读安全',
+        f2Desc: '代码内仅白名单允许 3 条只读指令，绝不写入或修改机身任何参数，开源代码公开可审计。',
+        f3Title: '一键生成验机卡片',
+        f3Desc: '本地网页界面支持直接导出带型号、固件、脱敏序列号、快门数与时间戳的 PNG 验机图。',
+        guideTitle: '佳能相机 5 步快速连接',
+        steps: [
+          '先在电脑上打开 <strong>AirShutter</strong> 网页界面。',
+          '在相机菜单点进 <strong>Wi-Fi 功能</strong>（进入历史设备界面）→ 点击屏幕右侧的 <strong>向右箭头</strong> 进入连接新设备界面 → 选择 <strong>笔记本电脑图标</strong>。',
+          '点击 <strong>注册要连接的设备</strong>，在 Wi-Fi 列表里选择 <strong>和电脑同一个路由器 Wi-Fi</strong> 并输入密码。',
+          '点击 <strong>开始配对设备 → 确定</strong>，相机屏幕将显示“正在进行与计算机的连接 / 启动计算机上的 EOS Utility”。',
+          '回到电脑点 <strong>自动扫描相机 → 一键读取快门</strong>（相机弹出确认时按 <strong>SET</strong>），即可出结果并导出验机卡片（注：该界面停留约 1～2 分钟无连接会自动省电退出）。'
+        ],
+        modelsTitle: '支持机型一览',
+        thCat: '类别', thModel: '机型列表', thStatus: '支持状态', thNote: '说明',
+        rows: [
+          ['已真机实测', '<strong>Canon EOS 77D</strong>（固件 3-1.0.2）', '<span style="color:#4ade80;">✅ 实测精确</span>', '快门数 + 反光板数均通过多张拍照差值核验'],
+          ['入门 / 进阶单反', '750D、760D、800D、850D、200D、200D II', '<span style="color:#38bdf8;">🧪 高概率兼容</span>', '自带 Wi-Fi 且同代架构，可先用“仅探测连通性”验证'],
+          ['中高端单反', '70D、80D、90D、6D、6D Mark II、5D Mark IV', '<span style="color:#38bdf8;">🧪 高概率兼容</span>', '其中 5D4 地址已在参考开源项目中通过 USB 验证'],
+          ['佳能微单', 'M5、M6、M6 II、M50、M50 II、M100、M200、EOS R / RP', '<span style="color:#38bdf8;">🧪 待众包实测</span>', '无反光板机型会自动跳过反光板计数，仅显示快门数'],
+          ['暂不支持', '无 Wi-Fi 老机身（如 5D3、700D、60D 等）及其他品牌', '<span style="color:#9ca3af;">— 暂不支持</span>', '无内置无线模块，需通过传统 USB 数据线方式读取']
+        ]
+      },
+      en: {
+        navGuide: 'Setup Guide',
+        navModels: 'Supported Models',
+        navRepo: 'GitHub',
+        heroPill: 'Open-Source · Strictly Read-Only · Wi-Fi',
+        heroTitle: 'Check Canon Shutter Count over Wi-Fi, Cable-Free',
+        heroSub: 'Built for Canon cameras that do not write shutter counts into photo EXIF. Single binary for Windows / macOS / Linux — no USB cable, no driver, and no photo upload required.',
+        ctaDownload: 'Download (Win / Mac / Linux)',
+        ctaModels: 'View Supported Models',
+        f1Title: 'Cable-Free · Auto Discovery',
+        f1Desc: 'No proprietary USB cable or drivers needed. Connect your camera to your home router and auto-scan its LAN IP in one click.',
+        f2Title: 'Strictly Read-Only Safety',
+        f2Desc: 'Only 3 read-only commands are whitelisted in code. Write commands are blocked before packet construction to protect your camera.',
+        f3Title: 'PNG Verification Card',
+        f3Desc: 'Export a clean PNG report card with camera model, firmware, masked serial, shutter/mirror counts, and timestamp.',
+        guideTitle: '5-Step Canon Wi-Fi Setup',
+        steps: [
+          'Open <strong>AirShutter</strong> on your computer first.',
+          'On your camera menu, open <strong>Wi-Fi Function</strong> → tap the <strong>right arrow</strong> on the history screen → select the <strong>Laptop icon</strong>.',
+          'Tap <strong>Register a device for connection</strong>, choose the <strong>same Wi-Fi router</strong> as your computer, and enter the password.',
+          'Tap <strong>Start pairing devices → OK</strong> until the camera shows "Start EOS Utility on computer".',
+          'Click <strong>Auto Scan Camera → Read Shutter Count</strong> on your computer (press <strong>SET</strong> on the camera if prompted; note the camera exits pairing after ~1–2 min of inactivity).'
+        ],
+        modelsTitle: 'Supported & Compatible Models',
+        thCat: 'Category', thModel: 'Models', thStatus: 'Status', thNote: 'Notes',
+        rows: [
+          ['Hardware Verified', '<strong>Canon EOS 77D</strong> (Firmware 3-1.0.2)', '<span style="color:#4ade80;">✅ Verified</span>', 'Shutter & mirror counts verified via multi-shot diff'],
+          ['Entry / Mid DSLRs', '750D, 760D, 800D, 850D, 200D (SL2), 200D II (SL3)', '<span style="color:#38bdf8;">🧪 Likely Compatible</span>', 'Same-gen Wi-Fi architecture; test safely with Probe first'],
+          ['Enthusiast / Pro DSLRs', '70D, 80D, 90D, 6D, 6D Mark II, 5D Mark IV', '<span style="color:#38bdf8;">🧪 Likely Compatible</span>', '5D4 addresses confirmed over USB in openshuttercounter'],
+          ['Mirrorless (M / R)', 'M5, M6, M6 II, M50, M50 II, M100, M200, EOS R / RP', '<span style="color:#38bdf8;">🧪 Community Testing</span>', 'Mirrorless bodies skip mirror count and show shutter only'],
+          ['Not Supported', 'Non-Wi-Fi older bodies (5D3, 700D, 60D) & other brands', '<span style="color:#9ca3af;">— Unsupported</span>', 'No built-in Wi-Fi; use traditional USB tools']
+        ]
+      }
+    };
+
+    let lang = (navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en';
+
+    function renderLang() {
+      const t = i18n[lang];
+      document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (t[key]) el.textContent = t[key];
+      });
+      document.getElementById('guideSteps').innerHTML = t.steps.map(s => `<li>${s}</li>`).join('');
+      document.getElementById('modelsBody').innerHTML = t.rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
+      document.getElementById('langToggle').textContent = lang === 'zh' ? 'English' : '简体中文';
+    }
+
+    document.getElementById('langToggle').addEventListener('click', () => {
+      lang = lang === 'zh' ? 'en' : 'zh';
+      renderLang();
+    });
+
     document.getElementById('viewModelsBtn').addEventListener('click', (e) => {
       e.preventDefault();
-      const target = document.getElementById('models');
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      document.getElementById('models').scrollIntoView({ behavior: 'smooth', block: 'start' });
       const tbl = document.getElementById('modelsTable');
       tbl.classList.remove('highlight-flash');
       void tbl.offsetWidth;
       tbl.classList.add('highlight-flash');
     });
+
+    renderLang();
   </script>
 </body>
 </html>
