@@ -14,6 +14,7 @@
       --accent: #38bdf8;
       --green: #22c55e;
     }
+    html { scroll-behavior: smooth; }
     * { box-sizing: border-box; }
     body {
       margin: 0;
@@ -32,6 +33,7 @@
     }
     .logo { font-weight: 800; font-size: 20px; letter-spacing: 0.3px; }
     .logo span { color: var(--accent); }
+    .nav-links { display: flex; gap: 20px; font-size: 14px; }
     .hero { text-align: center; margin-bottom: 56px; }
     .pill {
       display: inline-block;
@@ -52,14 +54,17 @@
       font-weight: 600;
       font-size: 15px;
       display: inline-block;
+      transition: transform 0.1s ease, border-color 0.15s ease;
     }
+    .btn:active { transform: scale(0.98); }
     .btn-primary { background: var(--accent); color: #0b1120; }
     .btn-outline { border: 1px solid #374151; color: var(--text); background: rgba(17, 24, 39, 0.7); }
+    .btn-outline:hover { border-color: var(--accent); }
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
       gap: 18px;
-      margin-bottom: 48px;
+      margin-bottom: 56px;
     }
     .card {
       background: var(--surface);
@@ -69,6 +74,7 @@
     }
     .card h3 { margin: 0 0 8px; font-size: 17px; }
     .card p { margin: 0; color: var(--muted); font-size: 14px; }
+    .section { margin-bottom: 56px; scroll-margin-top: 24px; }
     .section-title { font-size: 22px; margin: 0 0 18px; }
     table {
       width: 100%;
@@ -77,11 +83,28 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       overflow: hidden;
-      margin-bottom: 48px;
       font-size: 14px;
     }
-    th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--border); }
+    th, td { padding: 13px 16px; text-align: left; border-bottom: 1px solid var(--border); }
     th { color: var(--muted); font-weight: 600; background: rgba(255,255,255,0.02); }
+    tr:last-child td { border-bottom: none; }
+    .steps {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px 26px;
+      margin: 0;
+      color: #d1d5db;
+      font-size: 14px;
+      line-height: 1.9;
+    }
+    .highlight-flash {
+      animation: flashBorder 1.2s ease;
+    }
+    @keyframes flashBorder {
+      0% { box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.8); }
+      100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+    }
     footer { text-align: center; color: var(--muted); font-size: 13px; margin-top: 48px; }
   </style>
 </head>
@@ -89,7 +112,9 @@
   <div class="wrap">
     <nav>
       <div class="logo">Air<span>Shutter</span></div>
-      <div>
+      <div class="nav-links">
+        <a href="#guide">连接教程</a>
+        <a href="#models">支持机型</a>
         <a href="https://github.com/lawapa781-cloud/airshutter" target="_blank">GitHub 源码</a>
       </div>
     </nav>
@@ -103,7 +128,7 @@
       </p>
       <div class="cta-row">
         <a class="btn btn-primary" href="https://github.com/lawapa781-cloud/airshutter/releases" target="_blank">下载客户端 (Win / Mac / Linux)</a>
-        <a class="btn btn-outline" href="#models">查看支持机型</a>
+        <a class="btn btn-outline" id="viewModelsBtn" href="#models">查看支持机型</a>
       </div>
     </section>
 
@@ -122,29 +147,58 @@
       </div>
     </section>
 
-    <section id="models">
-      <h2 class="section-title">支持机型进度</h2>
-      <table>
+    <section id="guide" class="section">
+      <h2 class="section-title">佳能相机 5 步快速连接</h2>
+      <ol class="steps">
+        <li>先在电脑上打开 <strong>AirShutter</strong> 网页界面。</li>
+        <li>在相机菜单点进 <strong>Wi-Fi 功能</strong>（进入历史设备界面）→ 点击屏幕右侧的 <strong>向右箭头</strong> 进入连接新设备界面 → 选择 <strong>笔记本电脑图标</strong>。</li>
+        <li>点击 <strong>注册要连接的设备</strong>，在 Wi-Fi 列表里选择 <strong>和电脑同一个路由器 Wi-Fi</strong> 并输入密码。</li>
+        <li>点击 <strong>开始配对设备 → 确定</strong>，相机屏幕将显示“正在进行与计算机的连接 / 启动计算机上的 EOS Utility”。</li>
+        <li>回到电脑点 <strong>自动扫描相机 → 一键读取快门</strong>（相机弹出确认时按 <strong>SET</strong>），即可出结果并导出验机卡片（注：该界面停留约 1～2 分钟无连接会自动省电退出）。</li>
+      </ol>
+    </section>
+
+    <section id="models" class="section">
+      <h2 class="section-title">支持机型一览</h2>
+      <table id="modelsTable">
         <thead>
           <tr>
-            <th>品牌</th>
-            <th>机型</th>
+            <th>类别</th>
+            <th>机型列表</th>
             <th>支持状态</th>
             <th>说明</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td>Canon</td>
-            <td><strong>EOS 77D</strong> (固件 3-1.0.2)</td>
-            <td style="color:#4ade80;">✅ 已实测精准</td>
-            <td>实测快门与反光板计数 + 拍照差值核验通过</td>
+            <td>已真机实测</td>
+            <td><strong>Canon EOS 77D</strong>（固件 3-1.0.2）</td>
+            <td style="color:#4ade80;">✅ 实测精确</td>
+            <td>快门数 + 反光板数均通过多张拍照差值核验</td>
           </tr>
           <tr>
-            <td>Canon</td>
-            <td>750D / 760D / 800D / 200D / 80D / 90D / 6D2 / 5D4 / M50 / EOS R</td>
-            <td style="color:#38bdf8;">🧪 同架构高概率兼容</td>
-            <td>欢迎下载后点击“仅探测连通性”并在 GitHub Issue 提交脱敏日志</td>
+            <td>入门 / 进阶单反</td>
+            <td>750D、760D、800D、850D、200D、200D II</td>
+            <td style="color:#38bdf8;">🧪 高概率兼容</td>
+            <td>自带 Wi-Fi 且同代架构，可先用“仅探测连通性”免费验证</td>
+          </tr>
+          <tr>
+            <td>中高端单反</td>
+            <td>70D、80D、90D、6D、6D Mark II、5D Mark IV</td>
+            <td style="color:#38bdf8;">🧪 高概率兼容</td>
+            <td>其中 5D4 地址已在参考开源项目中通过 USB 验证</td>
+          </tr>
+          <tr>
+            <td>佳能微单</td>
+            <td>M5、M6、M6 II、M50、M50 II、M100、M200、EOS R / RP</td>
+            <td style="color:#38bdf8;">🧪 待众包实测</td>
+            <td>无反光板机型会自动跳过反光板计数，仅显示快门数；R5/R6/R7/R8 等新款需先探测</td>
+          </tr>
+          <tr>
+            <td>暂不支持</td>
+            <td>无 Wi-Fi 老机身（如 5D3、700D、60D 等）及其他品牌</td>
+            <td style="color:#9ca3af;">— 暂不支持</td>
+            <td>无内置无线模块，需通过传统 USB 数据线方式读取</td>
           </tr>
         </tbody>
       </table>
@@ -154,5 +208,17 @@
       AirShutter · MIT License · Open Source Camera Shutter Counter
     </footer>
   </div>
+
+  <script>
+    document.getElementById('viewModelsBtn').addEventListener('click', (e) => {
+      e.preventDefault();
+      const target = document.getElementById('models');
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const tbl = document.getElementById('modelsTable');
+      tbl.classList.remove('highlight-flash');
+      void tbl.offsetWidth;
+      tbl.classList.add('highlight-flash');
+    });
+  </script>
 </body>
 </html>
