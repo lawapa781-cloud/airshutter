@@ -170,10 +170,21 @@
       </div>
       <div id="discoveredList" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;"></div>
       <div class="hint">
-        使用前请将佳能相机 Wi-Fi 连入同一路由器（选择“连接至计算机 / EOS Utility”并保持配对界面）。
-        若连接时相机屏幕弹出确认提示，请按相机上的 <strong>SET / 确定</strong>。
+        <details>
+          <summary style="cursor:pointer;color:#38bdf8;font-weight:600;">📖 第一次用？点击查看佳能相机 Wi-Fi 5 步连接教程</summary>
+          <ol style="margin:8px 0 0;padding-left:18px;line-height:1.7;color:#cbd5e1;">
+            <li>打开相机菜单找到 <strong>Wi-Fi 功能</strong>，点右侧 <strong>向右箭头</strong>（避免只看到历史设备）→ 选 <strong>笔记本电脑图标</strong>；</li>
+            <li>点击 <strong>注册要连接的设备</strong>；</li>
+            <li>在 Wi-Fi 列表里选择<strong>和电脑同一个路由器 Wi-Fi</strong>，输入密码连上；</li>
+            <li>点击 <strong>开始配对设备 → 确定</strong>；</li>
+            <li>当相机屏幕显示 <strong>“正在进行与计算机的连接 / 启动计算机上的 EOS Utility”</strong> 时，回到本页面点 <strong>自动扫描相机</strong> → <strong>一键读取快门</strong>（若相机弹出确认请按 <strong>SET</strong>）。</li>
+          </ol>
+        </details>
       </div>
       <div id="statusBox" class="status"></div>
+      <div id="troubleshootBox" class="hint" style="display:none;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.25);padding:10px 12px;border-radius:10px;color:#fca5a5;">
+        <strong>排查建议：</strong>1) Mac 若弹出“允许访问本地网络”请点允许；2) 确认相机未息屏且停留在“启动 EOS Utility”界面；3) 确认相机与电脑连在同一个路由器下。
+      </div>
     </section>
 
     <section id="resultCard" class="result-card">
@@ -210,6 +221,7 @@
     const readBtn = document.getElementById('readBtn');
     const probeBtn = document.getElementById('probeBtn');
     const statusBox = document.getElementById('statusBox');
+    const troubleshootBox = document.getElementById('troubleshootBox');
     const resultCard = document.getElementById('resultCard');
     const resModel = document.getElementById('resModel');
     const resMeta = document.getElementById('resMeta');
@@ -226,6 +238,7 @@
     function setStatus(type, msg) {
       statusBox.className = 'status ' + type;
       statusBox.textContent = msg;
+      troubleshootBox.style.display = (type === 'err') ? 'block' : 'none';
     }
 
     function setLoading(busy) {
