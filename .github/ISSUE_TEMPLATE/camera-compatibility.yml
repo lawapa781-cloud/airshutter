@@ -1,0 +1,35 @@
+name: 相机机型适配反馈 / Camera Compatibility Report
+description: 提交新机型（如 80D、6D2、5D4、200D、M50、EOS R 等）的脱敏诊断日志与测试结果
+title: "[Model] <相机型号> 适配测试反馈"
+labels: ["compatibility"]
+body:
+  - type: input
+    id: model
+    attributes:
+      label: 相机型号与固件版本 / Camera Model & Firmware
+      placeholder: 例如：Canon EOS 80D / 1.0.3
+    validations:
+      required: true
+  - type: dropdown
+    id: status
+    attributes:
+      label: 测试结果 / Test Outcome
+      options:
+        - probe 成功，read 读取精确（差值核验通过）
+        - probe 成功，但 read 报错或数值不准
+        - probe 无法连接或不支持 0x9052 / 0x9053
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: 脱敏诊断日志 (--dump-log 输出)
+      description: 请确认序列号已显示为星号脱敏后再粘贴
+      placeholder: 粘贴 === AirShutter Diagnostic Report (Sanitized) === 内容
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: 补充说明 / Additional Notes
+      placeholder: 例如：拍 5 张前后差值变化、原始 Hex 帧等

@@ -1,0 +1,15 @@
+# Compiled binaries
+/airshutter
+/airshutter.exe
+/dist/
+*.exe
+
+# Local diagnostic logs
+*_probe.txt
+*_read.txt
+*.log
+
+# OS / IDE files
+.DS_Store
+.idea/
+.vscode/

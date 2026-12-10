@@ -1,0 +1,61 @@
+# AirShutter
+
+**免数据线 Wi-Fi 查相机快门数（开源免费 / 跨平台单文件）**  
+**Cable-free Wi-Fi Camera Shutter Counter (Open-source, Free, Single Binary)**
+
+AirShutter 通过 Wi-Fi（PTP/IP ISO-15740 协议）直接读取佳能相机的真实快门与反光板次数，无需数据线、无需安装驱动或官方 SDK，零 CGO 依赖，支持 Windows / macOS / Linux 单文件运行。
+
+---
+
+## 已验证机型 / Verified Cameras
+
+| 品牌 / Brand | 型号 / Model | 固件 / Firmware | 处理器 / Processor | 快门 (`0x1001`) | 反光板 (`0x100B`) | 状态 / Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Canon | **EOS 77D** | `3-1.0.2` | DIGIC 7 | ✅ 实测精确 | ✅ 实测精确 | Verified (`+15` 差值核验通过) |
+
+> 欢迎其他机型机主（80D / 6D2 / 5D4 / 200D / 800D / M50 / EOS R 等）通过 `--dump-log` 导出脱敏报告并提交 Issue 协助扩展！
+
+---
+
+## 安全声明 / Hardware Safety Statement
+
+佳能 `0x9052` / `0x9053` 工厂通道同时包含危险的写入指令（如 `MonWrite`、`FA_SetProperty`、`FA_SetCalendar`），畸形报文也可能导致 `Err 70`。**AirShutter 严格遵守以下只读安全红线：**
+
+1. **严格只读白名单**：代码内仅允许构建并发送 `MonOpen`、`MonReadAndGetData`、`MonClose` 三条只读指令，任何非白名单指令会在发包前被直接拦截报错（见 `pkg/canon/factory.go` 与单元测试）。
+2. **零写入 / 零盲扫**：绝对不包含任何写入、校准或未知 opcode 扫描逻辑。
+3. **优雅退出**：无论读取成功或超时，均通过 `defer` 自动发送 `MonClose` 并正常关闭 PTP 会话。
+
+---
+
+## 快速开始 / Quick Start
+
+### 1. 相机 Wi-Fi 设置（强烈建议连入同一路由器）
+1. 打开相机菜单中的 **Wi-Fi 设置**，选择 **连接至计算机（EOS Utility）**。
+2. 选择 **连接家里/办公室同一路由器**（让相机和电脑处于同一局域网，电脑可保持正常联网）。
+3. 记下相机分配到的局域网 IP（例如 `192.168.31.7`），在“正在进行与计算机配对连接”界面等待连接。
+
+*(图文引导占位：`docs/images/canon-wifi-setup.png`)*
+
+### 2. 一键网页界面（推荐小白）
+直接双击运行 `airshutter`（或在终端执行 `./airshutter`），会自动打开本地网页界面：
+- 输入相机 IP，点击 **一键读取快门**；
+- 支持点击 **保存验机卡片 PNG**，直接生成带机型、固件、脱敏序列号、时间戳和快门数的验机截图；
+- 支持一键查看/复制脱敏诊断日志。
+
+### 3. 命令行模式 (CLI)
+```bash
+# 1) 仅探测连通性与支持的指令（100% 标准 PTP，不触发工厂通道）
+./airshutter probe --ip 192.168.31.7 --dump-log 77d_probe.txt
+
+# 2) 读取真实快门数与反光板次数
+./airshutter read --ip 192.168.31.7
+
+# 3) 交互式拍 5 张差值核验（适配新机型时使用）
+./airshutter read --ip 192.168.31.7 --verify-diff --dump-log verify.txt
+```
+
+---
+
+## 致谢与协议参考 / References
+- [mvisonneau/openshuttercounter](https://github.com/mvisonneau/openshuttercounter) (`docs/PROTOCOL.md` & `pkg/manufacturers/canon`, MIT License)
+- CIPA DC-005-2005 (PTP/IP)
