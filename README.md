@@ -3,17 +3,23 @@
 **无需数据线，通过 Wi-Fi 查相机快门数（开源免费 / 跨平台单文件）**  
 **Cable-free Camera Shutter Counter over Wi-Fi (Open-source, Free, Single Binary)**
 
-AirShutter 通过 Wi-Fi（PTP/IP ISO-15740 协议）直接读取佳能相机的真实快门与反光板次数，无需数据线、无需安装驱动或官方 SDK，零 CGO 依赖，支持 Windows / macOS / Linux 单文件运行。
+AirShutter 专为**“照片里不写快门数、传统必须插数据线才能查看”**的佳能相机打造。**无需拍照片、也无需上传原图到任何网站**，直接通过相机自带 Wi-Fi（PTP/IP ISO-15740 协议）只读读取机身内部真实的快门与反光板次数，无需数据线、无需安装驱动或官方 SDK，零 CGO 依赖，支持 Windows / macOS / Linux 单文件运行。
 
 ---
 
-## 已验证机型 / Verified Cameras
+## 支持与兼容机型 / Supported Cameras
 
-| 品牌 / Brand | 型号 / Model | 固件 / Firmware | 处理器 / Processor | 快门 (`0x1001`) | 反光板 (`0x100B`) | 状态 / Status |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| Canon | **EOS 77D** | `3-1.0.2` | DIGIC 7 | ✅ 实测精确 | ✅ 实测精确 | Verified (`+15` 差值核验通过) |
+> 佳能从 DIGIC 6/7/8 代开始不再将快门数写入照片 EXIF，“上传照片查快门”的网站对以下机型均无效；只要机身自带 Wi-Fi，即可尝试使用 AirShutter 直接无线读取（更晚近的 DIGIC X 新机如 R5/R6 II/R8 等建议先用 `probe` 探测确认）。
 
-> 欢迎其他机型机主（80D / 6D2 / 5D4 / 200D / 800D / M50 / EOS R 等）通过 `--dump-log` 导出脱敏报告并提交 Issue 协助扩展！
+| 类别 / Category | 机型列表 / Models | 状态 / Status | 说明 / Notes |
+| :--- | :--- | :--- | :--- |
+| **已真机实测** | **Canon EOS 77D** (固件 `3-1.0.2`, DIGIC 7) | ✅ **实测精确** | 快门 (`0x1001`) + 反光板 (`0x100B`) 均通过拍照差值核验 (`+15` / `+11`) |
+| **入门 / 进阶单反** | 750D、760D、800D、850D、200D、200D II | 🧪 高概率兼容 | 自带 Wi-Fi 且同代架构，可先用“仅探测连通性”验证 |
+| **中高端单反** | 70D、80D、90D、6D、6D Mark II、5D Mark IV | 🧪 高概率兼容 | 其中 5D4 地址已在参考开源项目中通过 USB 验证 |
+| **佳能微单** | M5、M6、M6 II、M50、M50 II、M100、M200、EOS R / RP | 🧪 待众包实测 | 无反光板机型会自动跳过反光板计数，仅显示快门数 |
+| **暂不支持** | 无 Wi-Fi 老机身（如 5D3、700D、60D）及其他品牌 | — 暂不支持 | 无内置无线模块，需通过传统 USB 数据线方式读取 |
+
+> 欢迎以上兼容机型机主通过 `--dump-log` 导出脱敏报告并提交 Issue 协助将状态升级为 ✅ 已实测！
 
 ---
 
