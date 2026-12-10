@@ -72,7 +72,7 @@ func runUI(args []string) {
 }
 
 func printUsage() {
-	fmt.Println("AirShutter — 免数据线 Wi-Fi 相机快门与诊断工具 (PTP/IP)")
+	fmt.Println("AirShutter — 无需数据线，通过 Wi-Fi 查相机快门与诊断工具 (PTP/IP)")
 	fmt.Println()
 	fmt.Println("用法:")
 	fmt.Println("  airshutter [ui] [--addr 127.0.0.1:18080]   启动本地极简网页界面（双击默认模式）")

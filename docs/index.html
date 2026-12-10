@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AirShutter — 免数据线 Wi-Fi 查相机快门数（开源免费）</title>
+  <title>AirShutter — 无需数据线，通过 Wi-Fi 查相机快门数（开源免费）</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -67,10 +67,15 @@
       margin-bottom: 56px;
     }
     .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 22px;
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.72) 0%, rgba(17, 24, 39, 0.92) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.16);
+      border-radius: 16px;
+      padding: 24px;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(56, 189, 248, 0.45);
     }
     .card h3 { margin: 0 0 8px; font-size: 17px; }
     .card p { margin: 0; color: var(--muted); font-size: 14px; }
@@ -120,11 +125,11 @@
     </nav>
 
     <section class="hero">
-      <div class="pill">开源免费 · 严格只读 · 零数据线</div>
-      <h1>免数据线 Wi-Fi 查相机快门数</h1>
+      <div class="pill">开源免费 · 严格只读 · 无线直连</div>
+      <h1>无需数据线，通过 Wi-Fi 查相机快门</h1>
       <p class="subtitle">
-        专为照片不写快门数、传统必须连数据线才能查看的佳能相机打造。
-        Windows / macOS / Linux 单文件双击即用，3 分钟生成高清验机报告卡片。
+        专为“照片里不写快门数、传统必须插数据线才能查看”的佳能相机打造。
+        Win / Mac / Linux 单文件双击即用，连接同一局域网 Wi-Fi 即可 3 分钟生成高清验机报告图。
       </p>
       <div class="cta-row">
         <a class="btn btn-primary" href="https://github.com/lawapa781-cloud/airshutter/releases" target="_blank">下载客户端 (Win / Mac / Linux)</a>

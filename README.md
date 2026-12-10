@@ -1,7 +1,7 @@
 # AirShutter
 
-**免数据线 Wi-Fi 查相机快门数（开源免费 / 跨平台单文件）**  
-**Cable-free Wi-Fi Camera Shutter Counter (Open-source, Free, Single Binary)**
+**无需数据线，通过 Wi-Fi 查相机快门数（开源免费 / 跨平台单文件）**  
+**Cable-free Camera Shutter Counter over Wi-Fi (Open-source, Free, Single Binary)**
 
 AirShutter 通过 Wi-Fi（PTP/IP ISO-15740 协议）直接读取佳能相机的真实快门与反光板次数，无需数据线、无需安装驱动或官方 SDK，零 CGO 依赖，支持 Windows / macOS / Linux 单文件运行。
 
