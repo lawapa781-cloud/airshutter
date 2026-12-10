@@ -1,10 +1,15 @@
 package ptpip
 
 import (
+	"bufio"
 	"context"
 	"encoding/binary"
 	"fmt"
 	"net"
+	"os/exec"
+	"regexp"
+	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -24,20 +29,26 @@ type Discoverer interface {
 	Discover(ctx context.Context) ([]CameraEndpoint, error)
 }
 
-// MDNSDiscoverer discovers PTP/IP cameras on the local network via mDNS (_ptp._tcp.local.).
+// MDNSDiscoverer discovers PTP/IP cameras passively via mDNS (_ptp._tcp.local.)
+// without opening premature TCP connections to port 15740 (which can trigger Err 11 on Canon bodies).
 type MDNSDiscoverer struct{}
 
-// Discover sends an mDNS PTR query (with QU unicast-response bit) across all active IPv4 interfaces.
+// Discover queries mDNS (_ptp._tcp.local.) without touching TCP port 15740.
 func (MDNSDiscoverer) Discover(ctx context.Context) ([]CameraEndpoint, error) {
-	localIPs := activeIPv4Addresses()
-	if len(localIPs) == 0 {
-		localIPs = []net.IP{net.IPv4zero}
+	if runtime.GOOS == "darwin" {
+		if eps, err := discoverDarwinDNSSD(ctx); err == nil && len(eps) > 0 {
+			return eps, nil
+		}
 	}
+	return discoverPureGoMDNS(ctx)
+}
 
+func discoverPureGoMDNS(ctx context.Context) ([]CameraEndpoint, error) {
+	ifaces := activeMulticastInterfaces()
 	mcastAddr := &net.UDPAddr{IP: net.ParseIP("224.0.0.251"), Port: 5353}
 	query := buildMDNSQuery(ptpMDNSService)
 
-	deadline := time.Now().Add(2500 * time.Millisecond)
+	deadline := time.Now().Add(2200 * time.Millisecond)
 	if d, ok := ctx.Deadline(); ok && d.Before(deadline) {
 		deadline = d
 	}
@@ -46,19 +57,10 @@ func (MDNSDiscoverer) Discover(ctx context.Context) ([]CameraEndpoint, error) {
 	seen := make(map[string]CameraEndpoint)
 	var wg sync.WaitGroup
 
-	for _, localIP := range localIPs {
-		conn, err := net.ListenUDP("udp4", &net.UDPAddr{IP: localIP, Port: 0})
-		if err != nil {
-			continue
-		}
-		if _, err := conn.WriteToUDP(query, mcastAddr); err != nil {
-			_ = conn.Close()
-			continue
-		}
-		_ = conn.SetReadDeadline(deadline)
-
+	startListener := func(c *net.UDPConn) {
+		_ = c.SetReadDeadline(deadline)
 		wg.Add(1)
-		go func(c *net.UDPConn) {
+		go func() {
 			defer wg.Done()
 			defer c.Close()
 			buf := make([]byte, 4096)
@@ -80,43 +82,28 @@ func (MDNSDiscoverer) Discover(ctx context.Context) ([]CameraEndpoint, error) {
 				}
 				mu.Unlock()
 			}
-		}(conn)
+		}()
+	}
+
+	// Listen on multicast 224.0.0.251:5353 so standard mDNS multicast replies are received.
+	for i := range ifaces {
+		iface := ifaces[i]
+		if mc, err := net.ListenMulticastUDP("udp4", &iface, mcastAddr); err == nil {
+			startListener(mc)
+		}
+	}
+
+	// Send PTR query on each active IPv4 address.
+	for _, localIP := range activeIPv4Addresses() {
+		conn, err := net.ListenUDP("udp4", &net.UDPAddr{IP: localIP, Port: 0})
+		if err != nil {
+			continue
+		}
+		_, _ = conn.WriteToUDP(query, mcastAddr)
+		startListener(conn)
 	}
 
 	wg.Wait()
-
-	// Fast parallel TCP :15740 probe on local /24 subnets as a rock-solid fallback
-	// when routers or cameras do not forward mDNS multicast replies to ephemeral ports.
-	var tcpWg sync.WaitGroup
-	for _, localIP := range localIPs {
-		for _, targetIP := range subnetHosts24(localIP) {
-			if ctx.Err() != nil {
-				break
-			}
-			tcpWg.Add(1)
-			go func(ip string) {
-				defer tcpWg.Done()
-				addr := net.JoinHostPort(ip, fmt.Sprintf("%d", DefaultPort))
-				d := net.Dialer{Timeout: 600 * time.Millisecond}
-				c, err := d.DialContext(ctx, "tcp", addr)
-				if err != nil {
-					return
-				}
-				_ = c.Close()
-				key := fmt.Sprintf("%s:%d", ip, DefaultPort)
-				mu.Lock()
-				if _, exists := seen[key]; !exists {
-					seen[key] = CameraEndpoint{
-						IP:   ip,
-						Port: DefaultPort,
-						Name: "PTP/IP Camera",
-					}
-				}
-				mu.Unlock()
-			}(targetIP)
-		}
-	}
-	tcpWg.Wait()
 
 	out := make([]CameraEndpoint, 0, len(seen))
 	for _, ep := range seen {
@@ -125,33 +112,160 @@ func (MDNSDiscoverer) Discover(ctx context.Context) ([]CameraEndpoint, error) {
 	return out, nil
 }
 
-func subnetHosts24(localIP net.IP) []string {
-	v4 := localIP.To4()
-	if v4 == nil {
-		return nil
+// discoverDarwinDNSSD uses macOS's built-in dns-sd mDNSResponder to resolve _ptp._tcp.local.
+// without sending raw TCP SYN packets to port 15740.
+func discoverDarwinDNSSD(ctx context.Context) ([]CameraEndpoint, error) {
+	browseCtx, cancel := context.WithTimeout(ctx, 1200*time.Millisecond)
+	defer cancel()
+
+	cmd := exec.CommandContext(browseCtx, "dns-sd", "-B", "_ptp._tcp", "local.")
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		return nil, err
 	}
-	self := v4.String()
-	hosts := make([]string, 0, 253)
-	for last := 1; last <= 254; last++ {
-		ip := net.IPv4(v4[0], v4[1], v4[2], byte(last)).String()
-		if ip == self {
+	if err := cmd.Start(); err != nil {
+		return nil, err
+	}
+
+	instances := make(map[string]bool)
+	scanner := bufio.NewScanner(stdout)
+	for scanner.Scan() {
+		line := scanner.Text()
+		if strings.Contains(line, "_ptp._tcp.") && strings.Contains(line, "Add") {
+			fields := strings.Fields(line)
+			if len(fields) >= 7 {
+				instances[fields[len(fields)-1]] = true
+			}
+		}
+	}
+	_ = cmd.Wait()
+
+	var endpoints []CameraEndpoint
+	seen := make(map[string]bool)
+	for inst := range instances {
+		ep, ok := lookupDarwinInstance(ctx, inst)
+		if !ok {
 			continue
 		}
-		hosts = append(hosts, ip)
+		key := fmt.Sprintf("%s:%d", ep.IP, ep.Port)
+		if !seen[key] {
+			seen[key] = true
+			endpoints = append(endpoints, ep)
+		}
 	}
-	return hosts
+	return endpoints, nil
 }
 
-func activeIPv4Addresses() []net.IP {
+var darwinReachableRe = regexp.MustCompile(`can be reached at ([^:\s]+):(\d+)`)
+
+func lookupDarwinInstance(ctx context.Context, instance string) (CameraEndpoint, bool) {
+	lookupCtx, cancel := context.WithTimeout(ctx, 1000*time.Millisecond)
+	defer cancel()
+
+	cmd := exec.CommandContext(lookupCtx, "dns-sd", "-L", instance, "_ptp._tcp", "local.")
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		return CameraEndpoint{}, false
+	}
+	if err := cmd.Start(); err != nil {
+		return CameraEndpoint{}, false
+	}
+
+	var host string
+	port := DefaultPort
+	name := instance
+
+	scanner := bufio.NewScanner(stdout)
+	for scanner.Scan() {
+		line := scanner.Text()
+		if m := darwinReachableRe.FindStringSubmatch(line); len(m) == 3 {
+			host = m[1]
+			if p, err := strconv.Atoi(m[2]); err == nil && p > 0 {
+				port = p
+			}
+		}
+		if idx := strings.Index(line, "mn.canon.com="); idx >= 0 {
+			rest := line[idx+len("mn.canon.com="):]
+			if end := strings.Index(rest, " tid.canon.com="); end >= 0 {
+				rest = rest[:end]
+			}
+			name = strings.ReplaceAll(strings.TrimSpace(rest), `\ `, " ")
+			cancel()
+			break
+		}
+	}
+	_ = cmd.Wait()
+
+	if host == "" {
+		return CameraEndpoint{}, false
+	}
+
+	ip := resolveDarwinIPv4(ctx, host)
+	if ip == "" {
+		return CameraEndpoint{}, false
+	}
+	return CameraEndpoint{IP: ip, Port: port, Name: name}, true
+}
+
+func resolveDarwinIPv4(ctx context.Context, host string) string {
+	resCtx, cancel := context.WithTimeout(ctx, 800*time.Millisecond)
+	defer cancel()
+
+	// Try standard Go resolver first (uses mDNSResponder on macOS)
+	if addrs, err := (&net.Resolver{}).LookupIP(resCtx, "ip4", host); err == nil {
+		for _, a := range addrs {
+			if v4 := a.To4(); v4 != nil {
+				return v4.String()
+			}
+		}
+	}
+
+	// Fallback to dns-sd -G v4
+	cmd := exec.CommandContext(resCtx, "dns-sd", "-G", "v4", host)
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		return ""
+	}
+	if err := cmd.Start(); err != nil {
+		return ""
+	}
+	var found string
+	scanner := bufio.NewScanner(stdout)
+	for scanner.Scan() {
+		fields := strings.Fields(scanner.Text())
+		for _, f := range fields {
+			if ip := net.ParseIP(f); ip != nil && ip.To4() != nil && !ip.IsLoopback() {
+				found = ip.To4().String()
+				cancel()
+				break
+			}
+		}
+		if found != "" {
+			break
+		}
+	}
+	_ = cmd.Wait()
+	return found
+}
+
+func activeMulticastInterfaces() []net.Interface {
 	ifaces, err := net.Interfaces()
 	if err != nil {
 		return nil
 	}
-	var ips []net.IP
+	var out []net.Interface
 	for _, iface := range ifaces {
 		if iface.Flags&net.FlagUp == 0 || iface.Flags&net.FlagLoopback != 0 || iface.Flags&net.FlagMulticast == 0 {
 			continue
 		}
+		out = append(out, iface)
+	}
+	return out
+}
+
+func activeIPv4Addresses() []net.IP {
+	var ips []net.IP
+	for _, iface := range activeMulticastInterfaces() {
 		addrs, err := iface.Addrs()
 		if err != nil {
 			continue
