@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -26,49 +27,96 @@ type Discoverer interface {
 // MDNSDiscoverer discovers PTP/IP cameras on the local network via mDNS (_ptp._tcp.local.).
 type MDNSDiscoverer struct{}
 
-// Discover sends an mDNS PTR query for _ptp._tcp.local. and collects responding cameras.
+// Discover sends an mDNS PTR query (with QU unicast-response bit) across all active IPv4 interfaces.
 func (MDNSDiscoverer) Discover(ctx context.Context) ([]CameraEndpoint, error) {
-	conn, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4zero, Port: 0})
-	if err != nil {
-		return nil, fmt.Errorf("listen udp4: %w", err)
+	localIPs := activeIPv4Addresses()
+	if len(localIPs) == 0 {
+		localIPs = []net.IP{net.IPv4zero}
 	}
-	defer conn.Close()
 
 	mcastAddr := &net.UDPAddr{IP: net.ParseIP("224.0.0.251"), Port: 5353}
 	query := buildMDNSQuery(ptpMDNSService)
-	if _, err := conn.WriteToUDP(query, mcastAddr); err != nil {
-		return nil, fmt.Errorf("send mDNS query: %w", err)
-	}
 
 	deadline := time.Now().Add(2500 * time.Millisecond)
 	if d, ok := ctx.Deadline(); ok && d.Before(deadline) {
 		deadline = d
 	}
-	_ = conn.SetReadDeadline(deadline)
 
+	var mu sync.Mutex
 	seen := make(map[string]CameraEndpoint)
-	buf := make([]byte, 4096)
-	for {
-		if ctx.Err() != nil {
-			break
-		}
-		n, _, err := conn.ReadFromUDP(buf)
+	var wg sync.WaitGroup
+
+	for _, localIP := range localIPs {
+		conn, err := net.ListenUDP("udp4", &net.UDPAddr{IP: localIP, Port: 0})
 		if err != nil {
-			break
+			continue
 		}
-		for _, ep := range parseMDNSResponse(buf[:n]) {
-			key := fmt.Sprintf("%s:%d", ep.IP, ep.Port)
-			if existing, ok := seen[key]; !ok || (existing.Name == "" && ep.Name != "") {
-				seen[key] = ep
+		if _, err := conn.WriteToUDP(query, mcastAddr); err != nil {
+			_ = conn.Close()
+			continue
+		}
+		_ = conn.SetReadDeadline(deadline)
+
+		wg.Add(1)
+		go func(c *net.UDPConn) {
+			defer wg.Done()
+			defer c.Close()
+			buf := make([]byte, 4096)
+			for {
+				if ctx.Err() != nil {
+					return
+				}
+				n, _, err := c.ReadFromUDP(buf)
+				if err != nil {
+					return
+				}
+				eps := parseMDNSResponse(buf[:n])
+				mu.Lock()
+				for _, ep := range eps {
+					key := fmt.Sprintf("%s:%d", ep.IP, ep.Port)
+					if existing, ok := seen[key]; !ok || (existing.Name == "" && ep.Name != "") {
+						seen[key] = ep
+					}
+				}
+				mu.Unlock()
 			}
-		}
+		}(conn)
 	}
+
+	wg.Wait()
 
 	out := make([]CameraEndpoint, 0, len(seen))
 	for _, ep := range seen {
 		out = append(out, ep)
 	}
 	return out, nil
+}
+
+func activeIPv4Addresses() []net.IP {
+	ifaces, err := net.Interfaces()
+	if err != nil {
+		return nil
+	}
+	var ips []net.IP
+	for _, iface := range ifaces {
+		if iface.Flags&net.FlagUp == 0 || iface.Flags&net.FlagLoopback != 0 || iface.Flags&net.FlagMulticast == 0 {
+			continue
+		}
+		addrs, err := iface.Addrs()
+		if err != nil {
+			continue
+		}
+		for _, addr := range addrs {
+			ipNet, ok := addr.(*net.IPNet)
+			if !ok {
+				continue
+			}
+			if v4 := ipNet.IP.To4(); v4 != nil && !v4.IsLoopback() {
+				ips = append(ips, v4)
+			}
+		}
+	}
+	return ips
 }
 
 func buildMDNSQuery(service string) []byte {
@@ -79,8 +127,8 @@ func buildMDNSQuery(service string) []byte {
 		pkt = append(pkt, byte(len(label)))
 		pkt = append(pkt, label...)
 	}
-	// Root label (0), QTYPE=PTR (12), QCLASS=IN (1)
-	pkt = append(pkt, 0, 0, 12, 0, 1)
+	// Root label (0), QTYPE=PTR (12), QCLASS=IN with QU unicast-response bit (0x8001)
+	pkt = append(pkt, 0, 0, 12, 0x80, 0x01)
 	return pkt
 }
 
