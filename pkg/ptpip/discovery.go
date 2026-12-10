@@ -85,11 +85,61 @@ func (MDNSDiscoverer) Discover(ctx context.Context) ([]CameraEndpoint, error) {
 
 	wg.Wait()
 
+	// Fast parallel TCP :15740 probe on local /24 subnets as a rock-solid fallback
+	// when routers or cameras do not forward mDNS multicast replies to ephemeral ports.
+	var tcpWg sync.WaitGroup
+	for _, localIP := range localIPs {
+		for _, targetIP := range subnetHosts24(localIP) {
+			if ctx.Err() != nil {
+				break
+			}
+			tcpWg.Add(1)
+			go func(ip string) {
+				defer tcpWg.Done()
+				addr := net.JoinHostPort(ip, fmt.Sprintf("%d", DefaultPort))
+				d := net.Dialer{Timeout: 600 * time.Millisecond}
+				c, err := d.DialContext(ctx, "tcp", addr)
+				if err != nil {
+					return
+				}
+				_ = c.Close()
+				key := fmt.Sprintf("%s:%d", ip, DefaultPort)
+				mu.Lock()
+				if _, exists := seen[key]; !exists {
+					seen[key] = CameraEndpoint{
+						IP:   ip,
+						Port: DefaultPort,
+						Name: "PTP/IP Camera",
+					}
+				}
+				mu.Unlock()
+			}(targetIP)
+		}
+	}
+	tcpWg.Wait()
+
 	out := make([]CameraEndpoint, 0, len(seen))
 	for _, ep := range seen {
 		out = append(out, ep)
 	}
 	return out, nil
+}
+
+func subnetHosts24(localIP net.IP) []string {
+	v4 := localIP.To4()
+	if v4 == nil {
+		return nil
+	}
+	self := v4.String()
+	hosts := make([]string, 0, 253)
+	for last := 1; last <= 254; last++ {
+		ip := net.IPv4(v4[0], v4[1], v4[2], byte(last)).String()
+		if ip == self {
+			continue
+		}
+		hosts = append(hosts, ip)
+	}
+	return hosts
 }
 
 func activeIPv4Addresses() []net.IP {

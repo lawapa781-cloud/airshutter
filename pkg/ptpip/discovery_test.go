@@ -3,6 +3,7 @@ package ptpip
 import (
 	"bytes"
 	"encoding/binary"
+	"net"
 	"testing"
 )
 
@@ -60,5 +61,17 @@ func TestParseMDNSResponse(t *testing.T) {
 	}
 	if eps[0].IP != "192.168.31.7" || eps[0].Port != 15740 || eps[0].Name != "Canon EOS 77D" {
 		t.Fatalf("unexpected endpoint: %+v", eps[0])
+	}
+}
+
+func TestSubnetHosts24(t *testing.T) {
+	hosts := subnetHosts24(net.ParseIP("192.168.31.147"))
+	if len(hosts) != 253 {
+		t.Fatalf("expected 253 hosts, got %d", len(hosts))
+	}
+	for _, h := range hosts {
+		if h == "192.168.31.147" {
+			t.Fatalf("self IP should be excluded")
+		}
 	}
 }
