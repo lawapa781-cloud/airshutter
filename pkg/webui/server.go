@@ -47,6 +47,7 @@ func Serve(listenAddr string) error {
 
 	mux := http.NewServeMux()
 	mux.Handle("/", http.FileServer(http.FS(sub)))
+	mux.HandleFunc("/api/discover", handleDiscover)
 	mux.HandleFunc("/api/probe", handleCamera(false))
 	mux.HandleFunc("/api/read", handleCamera(true))
 
@@ -65,6 +66,21 @@ func Serve(listenAddr string) error {
 	go openBrowser(url)
 
 	return http.Serve(ln, mux)
+}
+
+func handleDiscover(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+	defer cancel()
+	endpoints, err := (ptpip.MDNSDiscoverer{}).Discover(ctx)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"cameras": endpoints})
 }
 
 func handleCamera(readShutter bool) http.HandlerFunc {

@@ -26,6 +26,8 @@ func main() {
 	switch subcmd {
 	case "ui":
 		runUI(os.Args[2:])
+	case "scan":
+		runScan()
 	case "probe":
 		runProbe(os.Args[2:])
 	case "read":
@@ -38,6 +40,24 @@ func main() {
 		fmt.Fprintf(os.Stderr, "未知命令: %s\n\n", subcmd)
 		printUsage()
 		os.Exit(1)
+	}
+}
+
+func runScan() {
+	fmt.Println("正在扫描局域网内的 Wi-Fi 相机 (_ptp._tcp.local.) ...")
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	cams, err := (ptpip.MDNSDiscoverer{}).Discover(ctx)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "扫描失败: %v\n", err)
+		os.Exit(1)
+	}
+	if len(cams) == 0 {
+		fmt.Println("未发现支持 PTP/IP 的相机，请确认相机已连入同一路由器并保持配对界面。")
+		return
+	}
+	for _, c := range cams {
+		fmt.Printf("- %s  IP: %s  端口: %d\n", c.Name, c.IP, c.Port)
 	}
 }
 
@@ -56,6 +76,7 @@ func printUsage() {
 	fmt.Println()
 	fmt.Println("用法:")
 	fmt.Println("  airshutter [ui] [--addr 127.0.0.1:18080]   启动本地极简网页界面（双击默认模式）")
+	fmt.Println("  airshutter scan                            自动扫描局域网内的佳能 Wi-Fi 相机")
 	fmt.Println("  airshutter probe --ip <相机IP> [--port 15740] [--dump-log report.txt] [--debug]")
 	fmt.Println("  airshutter read  --ip <相机IP> [--verify-diff] [--dump-log report.txt] [--debug]")
 	fmt.Println("  airshutter version")

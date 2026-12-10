@@ -164,9 +164,11 @@
           <label for="ipInput">相机局域网 IP 地址</label>
           <input id="ipInput" type="text" placeholder="例如 192.168.31.7" />
         </div>
+        <button id="scanBtn" class="btn-secondary">自动扫描相机</button>
         <button id="readBtn" class="btn-primary">一键读取快门</button>
         <button id="probeBtn" class="btn-secondary">仅探测连通性</button>
       </div>
+      <div id="discoveredList" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;"></div>
       <div class="hint">
         使用前请将佳能相机 Wi-Fi 连入同一路由器（选择“连接至计算机 / EOS Utility”并保持配对界面）。
         若连接时相机屏幕弹出确认提示，请按相机上的 <strong>SET / 确定</strong>。
@@ -203,6 +205,8 @@
 
   <script>
     const ipInput = document.getElementById('ipInput');
+    const scanBtn = document.getElementById('scanBtn');
+    const discoveredList = document.getElementById('discoveredList');
     const readBtn = document.getElementById('readBtn');
     const probeBtn = document.getElementById('probeBtn');
     const statusBox = document.getElementById('statusBox');
@@ -225,9 +229,41 @@
     }
 
     function setLoading(busy) {
+      scanBtn.disabled = busy;
       readBtn.disabled = busy;
       probeBtn.disabled = busy;
     }
+
+    scanBtn.addEventListener('click', async () => {
+      setLoading(true);
+      discoveredList.innerHTML = '';
+      setStatus('info', '正在扫描局域网内的佳能 Wi-Fi 相机 (mDNS)...');
+      try {
+        const resp = await fetch('/api/discover');
+        const data = await resp.json();
+        const cams = data.cameras || [];
+        if (cams.length === 0) {
+          setStatus('err', '未扫描到相机，请确认相机已连入同一路由器并处于配对界面，或手动输入 IP。');
+          return;
+        }
+        ipInput.value = cams[0].ip;
+        localStorage.setItem('airshutter_last_ip', cams[0].ip);
+        cams.forEach(c => {
+          const btn = document.createElement('button');
+          btn.className = 'btn-secondary';
+          btn.style.fontSize = '12px';
+          btn.style.padding = '6px 10px';
+          btn.textContent = `${c.name || 'PTP Camera'} (${c.ip})`;
+          btn.onclick = () => { ipInput.value = c.ip; };
+          discoveredList.appendChild(btn);
+        });
+        setStatus('info', `已发现 ${cams.length} 台相机，已自动填入 ${cams[0].ip}！`);
+      } catch (e) {
+        setStatus('err', '扫描失败: ' + e.message);
+      } finally {
+        setLoading(false);
+      }
+    });
 
     async function callApi(endpoint) {
       const ip = ipInput.value.trim();
