@@ -14,6 +14,7 @@ import (
 const (
 	OpGetStorageIDs      uint16 = 0x1004
 	OpGetStorageInfo     uint16 = 0x1005
+	OpGetDevicePropValue uint16 = 0x1015
 	OpCanonSetRemoteMode uint16 = 0x9114
 	OpCanonSetEventMode  uint16 = 0x9115
 	OpCanonGetEvent      uint16 = 0x9116
@@ -40,6 +41,7 @@ const (
 	PropBatteryInfo         uint32 = 0xD1A6
 	PropLensStatus          uint32 = 0xD1A8
 	PropTempStatus          uint32 = 0xD1AB
+	PropShutterCounter      uint32 = 0xD1AC // Legacy DIGIC 5+ shutter count (e.g. EOS 6D, 70D)
 	PropSerialNumber        uint32 = 0xD1AF
 	PropArtist              uint32 = 0xD1D0
 	PropCopyright           uint32 = 0xD1D1
@@ -66,8 +68,10 @@ type InspectReport struct {
 	DeviceInfo      *ptpip.DeviceInfo
 	Storages        []StorageInfo
 	EOSProps        map[uint32][]byte
+	HasShutter      bool
 	ShutterCount    uint32
 	ShutterRaw      []byte
+	ShutterSource   string // "0x9052/0x1001" or "legacy-0xD1AC"
 	MirrorCount     uint32
 	MirrorRaw       []byte
 	HasMirror       bool
@@ -93,8 +97,9 @@ func DecodeErrorLogCounts(raw []byte) []uint32 {
 }
 
 // LiveViewPercent returns the estimated percentage of non-mirror (Live View / video) shutter actuations.
+// Returns false for mirrorless bodies where MirrorCount is 0 or unavailable.
 func (r *InspectReport) LiveViewPercent() (float64, bool) {
-	if !r.HasMirror || r.ShutterCount == 0 || r.ShutterCount < r.MirrorCount {
+	if !r.HasMirror || r.MirrorCount == 0 || r.ShutterCount == 0 || r.ShutterCount < r.MirrorCount {
 		return 0, false
 	}
 	diff := float64(r.ShutterCount - r.MirrorCount)
@@ -223,18 +228,20 @@ func InspectCamera(client *ptpip.Client, info *ptpip.DeviceInfo) (*InspectReport
 			rep.ShutterRaw = raw
 			if v, err := DecodeCounterBytes(raw); err == nil {
 				rep.ShutterCount = v
+				rep.HasShutter = true
+				rep.ShutterSource = "0x9052/0x1001"
 			}
 		}
 		if raw, err := readMemoryAddress(client, AddrMirrorCount, DefaultReadLen); err == nil {
 			rep.MirrorRaw = raw
-			if v, err := DecodeCounterBytes(raw); err == nil {
+			if v, err := DecodeCounterBytes(raw); err == nil && v > 0 {
 				rep.MirrorCount = v
 				rep.HasMirror = true
 			}
 		}
 		if raw, err := readMemoryAddress(client, AddrTotalCounter, DefaultReadLen); err == nil {
 			rep.TotalRaw = raw
-			if v, err := DecodeCounterBytes(raw); err == nil {
+			if v, err := DecodeCounterBytes(raw); err == nil && v > 0 {
 				rep.TotalCount = v
 				rep.HasTotal = true
 			}
@@ -252,7 +259,32 @@ func InspectCamera(client *ptpip.Client, info *ptpip.DeviceInfo) (*InspectReport
 		}
 	}
 
+	// 4. Legacy DIGIC 5+ fallback (e.g. Canon EOS 6D, 70D): read PTP property 0xD1AC if factory channel did not yield a count.
+	if !rep.HasShutter {
+		ApplyLegacyShutterFallback(rep, client, info)
+	}
+
 	return rep, nil
+}
+
+// ApplyLegacyShutterFallback checks EOS GetEvent prop 0xD1AC or standard GetDevicePropValue(0xD1AC).
+func ApplyLegacyShutterFallback(rep *InspectReport, client *ptpip.Client, info *ptpip.DeviceInfo) {
+	if v, ok := rep.EOSProps[PropShutterCounter]; ok && len(v) >= 4 {
+		rep.ShutterCount = binary.LittleEndian.Uint32(v[:4])
+		rep.ShutterRaw = v[:4]
+		rep.HasShutter = true
+		rep.ShutterSource = "legacy-0xD1AC"
+		return
+	}
+	if client != nil && info != nil && info.SupportsOperation(OpGetDevicePropValue) {
+		code, data, err := client.SendOperation(OpGetDevicePropValue, nil, PropShutterCounter)
+		if err == nil && code == ptpip.RespOK && len(data) >= 4 {
+			rep.ShutterCount = binary.LittleEndian.Uint32(data[:4])
+			rep.ShutterRaw = data[:4]
+			rep.HasShutter = true
+			rep.ShutterSource = "legacy-0xD1AC"
+		}
+	}
 }
 
 func readStorages(client *ptpip.Client) ([]StorageInfo, error) {

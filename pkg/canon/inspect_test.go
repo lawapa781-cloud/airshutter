@@ -94,4 +94,25 @@ func TestDecodeErrorLogCountsAndRatio(t *testing.T) {
 	if !ok || pct < 29.0 || pct > 30.0 {
 		t.Fatalf("unexpected live view ratio: %.2f (ok=%v)", pct, ok)
 	}
+
+	// Mirrorless body with MirrorCount == 0 must NOT report 100% live view ratio
+	mirrorless := &InspectReport{
+		ShutterCount: 5000,
+		MirrorCount:  0,
+		HasMirror:    true,
+	}
+	if _, ok := mirrorless.LiveViewPercent(); ok {
+		t.Fatalf("mirrorless with MirrorCount=0 should not report live view ratio")
+	}
+
+	// Legacy DIGIC 5+ (e.g. 6D / 70D) 0xD1AC fallback from GetEvent
+	var d1ac [4]byte
+	binary.LittleEndian.PutUint32(d1ac[:], 42195)
+	legacy := &InspectReport{
+		EOSProps: map[uint32][]byte{PropShutterCounter: d1ac[:]},
+	}
+	ApplyLegacyShutterFallback(legacy, nil, nil)
+	if !legacy.HasShutter || legacy.ShutterCount != 42195 || legacy.ShutterSource != "legacy-0xD1AC" {
+		t.Fatalf("unexpected legacy 0xD1AC result: %+v", legacy)
+	}
 }

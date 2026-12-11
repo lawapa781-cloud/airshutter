@@ -163,13 +163,6 @@ func handleCamera(readShutter bool) http.HandlerFunc {
 		}
 
 		if readShutter {
-			if !info.SupportsOperation(canon.OpCanonFactorySend) || !info.SupportsOperation(canon.OpCanonFactoryRecv) {
-				writeJSON(w, http.StatusUnprocessableEntity, apiResponse{
-					Error:         fmt.Sprintf("设备 %s 不支持 0x9052/0x9053 只读工厂通道", info.Model),
-					DiagnosticLog: res.DiagnosticLog,
-				})
-				return
-			}
 			rep, err := canon.InspectCamera(client, info)
 			if err != nil {
 				writeJSON(w, http.StatusBadGateway, apiResponse{
@@ -178,7 +171,14 @@ func handleCamera(readShutter bool) http.HandlerFunc {
 				})
 				return
 			}
-			res.HasShutter = len(rep.ShutterRaw) > 0
+			if !rep.HasShutter {
+				writeJSON(w, http.StatusUnprocessableEntity, apiResponse{
+					Error:         fmt.Sprintf("设备 %s 暂未返回快门计数（不支持 0x9052/0x9053 且未提供 0xD1AC）", info.Model),
+					DiagnosticLog: canon.FormatInspectReport(rep) + "\n" + res.DiagnosticLog,
+				})
+				return
+			}
+			res.HasShutter = rep.HasShutter
 			res.ShutterCount = rep.ShutterCount
 			res.HasMirror = rep.HasMirror
 			res.MirrorCount = rep.MirrorCount

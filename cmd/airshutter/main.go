@@ -14,7 +14,7 @@ import (
 	"airshutter/pkg/webui"
 )
 
-const version = "v0.4.0"
+const version = "v0.4.1"
 
 func main() {
 	if len(os.Args) < 2 {

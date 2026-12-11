@@ -87,6 +87,16 @@ func TestDecodeCounterBytes(t *testing.T) {
 	if err != nil || c2 != 26374 {
 		t.Fatalf("got %d (err=%v), want 26374", c2, err)
 	}
+	// > 65,535 high-count body: 80,000 = 0x013880
+	c3, err := DecodeCounterBytes([]byte{0x01, 0x38, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 0x00})
+	if err != nil || c3 != 80000 {
+		t.Fatalf("got %d (err=%v), want 80000", c3, err)
+	}
+	// > 150,000 high-count body: 150,000 = 0x0249F0
+	c4, err := DecodeCounterBytes([]byte{0x02, 0x49, 0xf0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00})
+	if err != nil || c4 != 150000 {
+		t.Fatalf("got %d (err=%v), want 150000", c4, err)
+	}
 }
 
 func TestReadCountersMockLifecycle(t *testing.T) {
