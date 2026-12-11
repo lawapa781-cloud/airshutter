@@ -43,19 +43,19 @@ Canon's `0x9052` / `0x9053` factory channel also accepts dangerous write command
 4. Tap **Start pairing devices → OK**.
 5. Once the camera shows **"Connecting to computer / Start EOS Utility on computer"**, run AirShutter on your computer (note: the camera exits pairing after ~1–2 minutes of inactivity to save power, so open AirShutter first).
 
-### 2. Local Web UI (Recommended)
-Double-click `airshutter` (or `airshutter.exe` on Windows) to open the local Web UI in your browser:
-- Click **Auto Scan Camera** (passive mDNS discovery, no Err 11) or enter the IP;
-- Click **Read Shutter Count** (confirm on the camera if prompted);
-- Export a **PNG Verification Card** with model, firmware, masked serial, counts, and timestamp.
+### 2. Local Web UI (Recommended · v0.4.0 Full Inspection)
+Double-click `airshutter` (or `airshutter.exe` on Windows) to open the bilingual local Web UI in your browser:
+- Click **Auto Scan Camera** (passive mDNS discovery, no Err 11) → **Full Wi-Fi Inspect**;
+- Reads **Shutter Count (`0x1001`)**, **Mirror Count (`0x100B`) + estimated Live View / Video %**, **Extended Total Counter (`0x1015`)**, **Historical Error Log Anti-Tamper Check (`0x1198`)**, **Attached Lens Model**, **Temperature / Battery / SD Card Slot**, plus an on-screen **Verify Full Serial** toggle for bottom-sticker checking;
+- Export a **PNG Verification Card** (with masked serial for safe public sharing).
 
 ### 3. CLI Mode
 ```bash
 # 1) Safe standard PTP probe only (never touches factory opcodes)
 ./airshutter probe --ip 192.168.31.7 --dump-log probe.txt
 
-# 2) Read shutter & mirror counts
-./airshutter read --ip 192.168.31.7
+# 2) Full read-only inspection (auto-discovers IP; reads counters, lens, SD card, error log)
+./airshutter inspect --dump-log inspect.txt
 
 # 3) Interactive 5-shot differential verification
 ./airshutter read --ip 192.168.31.7 --verify-diff --dump-log verify.txt

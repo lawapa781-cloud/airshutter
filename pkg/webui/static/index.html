@@ -13,6 +13,8 @@
       --muted: #94a3b8;
       --accent: #38bdf8;
       --accent-hover: #0ea5e9;
+      --ok: #4ade80;
+      --warn: #f87171;
     }
     * { box-sizing: border-box; }
     body {
@@ -23,7 +25,7 @@
       min-height: 100vh;
       padding: 24px 16px 48px;
     }
-    .container { max-width: 760px; margin: 0 auto; }
+    .container { max-width: 820px; margin: 0 auto; }
     header {
       display: flex;
       justify-content: space-between;
@@ -97,6 +99,15 @@
     .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
     .btn-secondary { background: #334155; color: var(--text); }
     .btn-secondary:hover:not(:disabled) { background: #475569; }
+    .btn-mini {
+      padding: 3px 9px;
+      font-size: 12px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      margin-left: 8px;
+    }
     .hint { font-size: 12px; color: var(--muted); margin-top: 10px; line-height: 1.5; }
     .status {
       margin-top: 14px;
@@ -126,21 +137,38 @@
       flex-wrap: wrap;
     }
     .model-title { font-size: 22px; font-weight: 800; margin: 0; }
-    .sub-meta { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .sub-meta { font-size: 13px; color: var(--muted); margin-top: 6px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
     .metrics {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 14px;
-      margin-bottom: 18px;
+      gap: 12px;
+      margin-bottom: 16px;
     }
     .metric {
-      background: rgba(15, 23, 42, 0.75);
+      background: rgba(15, 23, 42, 0.78);
       border: 1px solid #334155;
       border-radius: 12px;
       padding: 14px;
     }
     .metric-label { font-size: 12px; color: var(--muted); }
-    .metric-value { font-size: 30px; font-weight: 800; color: var(--accent); margin-top: 4px; }
+    .metric-value { font-size: 28px; font-weight: 800; color: var(--accent); margin-top: 4px; }
+    .metric-sub { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .detail-item {
+      background: rgba(15, 23, 42, 0.52);
+      border: 1px solid #293548;
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .detail-key { font-size: 11px; color: var(--muted); }
+    .detail-val { font-size: 13px; color: var(--text); font-weight: 600; margin-top: 3px; word-break: break-word; }
+    .detail-val.ok { color: var(--ok); }
+    .detail-val.warn { color: var(--warn); }
     .card-actions { display: flex; gap: 10px; flex-wrap: wrap; }
     pre {
       background: #020617;
@@ -176,7 +204,7 @@
           <input id="ipInput" type="text" placeholder="e.g. 192.168.31.7" />
         </div>
         <button id="scanBtn" class="btn-secondary">自动扫描相机</button>
-        <button id="readBtn" class="btn-primary">一键读取快门</button>
+        <button id="readBtn" class="btn-primary">一键全项验机</button>
         <button id="probeBtn" class="btn-secondary">仅探测连通性</button>
       </div>
       <div id="discoveredList" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;"></div>
@@ -194,20 +222,34 @@
       <div class="card-top">
         <div>
           <h2 id="resModel" class="model-title">—</h2>
-          <div id="resMeta" class="sub-meta">—</div>
+          <div class="sub-meta">
+            <span id="resMeta">—</span>
+            <button id="revealSerialBtn" class="btn-mini" style="display:none;">核对底码</button>
+          </div>
         </div>
         <span class="safety-pill" id="resBadge">Wi-Fi 只读实测</span>
       </div>
+
       <div class="metrics">
         <div class="metric">
           <div class="metric-label" id="lblShutter">快门释放次数 (Shutter)</div>
           <div id="resShutter" class="metric-value">—</div>
+          <div id="resLiveViewSub" class="metric-sub"></div>
         </div>
         <div class="metric">
           <div class="metric-label" id="lblMirror">反光板次数 (Mirror)</div>
           <div id="resMirror" class="metric-value">—</div>
+          <div id="resMirrorSub" class="metric-sub"></div>
+        </div>
+        <div class="metric" id="totalMetricBox" style="display:none;">
+          <div class="metric-label" id="lblTotal">扩展总计数 (0x1015)</div>
+          <div id="resTotal" class="metric-value">—</div>
+          <div class="metric-sub" id="resTotalSub"></div>
         </div>
       </div>
+
+      <div id="detailGrid" class="detail-grid" style="display:none;"></div>
+
       <div class="card-actions">
         <button id="saveCardBtn" class="btn-primary">保存验机卡片 PNG</button>
         <button id="toggleLogBtn" class="btn-secondary">查看脱敏诊断日志</button>
@@ -224,7 +266,7 @@
         safety: '严格只读 · 零写入指令',
         ipLabel: '相机局域网 IP 地址',
         scan: '自动扫描相机',
-        read: '一键读取快门',
+        read: '一键全项验机',
         probe: '仅探测连通性',
         guideSummary: '📖 第一次用？点击查看佳能相机 Wi-Fi 5 步连接教程',
         guideSteps: [
@@ -232,12 +274,18 @@
           '点击 <strong>注册要连接的设备</strong>；',
           '在 Wi-Fi 列表里选择<strong>和电脑同一个路由器 Wi-Fi</strong>，输入密码连上；',
           '点击 <strong>开始配对设备 → 确定</strong>；',
-          '当相机屏幕显示 <strong>“正在进行与计算机的连接 / 启动计算机上的 EOS Utility”</strong> 时，回到本页面点 <strong>自动扫描相机</strong> → <strong>一键读取快门</strong>（若相机弹出确认请按 <strong>SET</strong>；提示：该界面停留约 1～2 分钟无操作会自动省电退出，建议先开好本页面再操作相机）。'
+          '当相机屏幕显示 <strong>“正在进行与计算机的连接 / 启动计算机上的 EOS Utility”</strong> 时，回到本页面点 <strong>自动扫描相机</strong> → <strong>一键全项验机</strong>（若相机弹出确认请按 <strong>SET</strong>；提示：该界面停留约 1～2 分钟无操作会自动省电退出，建议先开好本页面再操作相机）。'
         ],
         troubleshoot: '<strong>排查建议：</strong>1) Mac 若弹出“允许访问本地网络”请点允许；2) 确认相机未息屏且停留在“启动 EOS Utility”界面；3) 确认相机与电脑连在同一个路由器下。',
-        badge: 'Wi-Fi 只读实测',
+        badge: 'Wi-Fi 只读全项验机',
         lblShutter: '快门释放次数 (Shutter)',
         lblMirror: '反光板次数 (Mirror)',
+        lblTotal: '扩展总计数 (0x1015)',
+        lvPrefix: '实时取景/视频占比约 ',
+        mirrorNote: '光学取景器机械动作',
+        totalNote: '机身综合释放总计数',
+        revealSerial: '明文核对底码',
+        hideSerial: '隐藏底码',
         savePng: '保存验机卡片 PNG',
         toggleLog: '查看脱敏诊断日志',
         copyLog: '复制日志',
@@ -245,19 +293,32 @@
         notFound: '未扫描到相机，请确认相机已连入同一路由器并处于配对界面，或手动输入 IP。',
         foundPrefix: '已发现 ',
         foundSuffix: ' 台相机，已自动填入 ',
-        connecting: '正在通过 Wi-Fi (PTP/IP) 连接相机，请留意相机屏幕是否有确认提示...',
-        readOk: '读取成功！已安全关闭工厂通道与 PTP 会话。',
-        probeOk: '探测成功！可点击“一键读取快门”获取计数。',
+        connecting: '正在通过 Wi-Fi (PTP/IP) 连接相机读取全项验机信息，请留意相机屏幕确认提示...',
+        readOk: '全项验机完成！已安全关闭工厂通道与 PTP 会话。',
+        probeOk: '探测成功！可点击“一键全项验机”获取完整验机数据。',
         copied: '已复制脱敏诊断日志到剪贴板。',
         enterIp: '请输入相机 IP 地址',
         probeOnly: '仅探测',
         fw: '固件',
         sn: '序列号',
-        cardHeader: 'AirShutter · Wi-Fi 相机验机报告 (只读实测)',
+        kLens: '当前挂载镜头',
+        kTempBat: '机身温度 / 电池档位',
+        kStorage: 'SD 卡槽与剩余可拍',
+        kModelId: '主板硬件 ID / 机主名',
+        kErrLog: '历史异常日志核验 (0x1198)',
+        tempOk: '温度正常',
+        tempWarn: '过热预警',
+        batLvl: '电量档位',
+        shotsLeft: '剩余可拍',
+        errOk: '✅ 计数一致性正常',
+        errWarn: '⚠️ 历史日志高于当前快门（疑似刷过快门）',
+        errRecent: '最近记录快门: ',
+        none: '未挂载 / 未返回',
+        cardHeader: 'AirShutter · Wi-Fi 相机全项验机报告 (只读实测)',
         cardFw: '固件版本',
         cardSn: '序列号(脱敏)',
         cardTime: '检测时间',
-        cardProto: '协议: PTP/IP (0x9052/0x9053 Read-Only)',
+        cardProto: '协议: PTP/IP 只读白名单',
         langBtn: 'English'
       },
       en: {
@@ -265,7 +326,7 @@
         safety: 'Strictly Read-Only',
         ipLabel: 'Camera LAN IP Address',
         scan: 'Auto Scan Camera',
-        read: 'Read Shutter Count',
+        read: 'Full Wi-Fi Inspect',
         probe: 'Probe Only',
         guideSummary: '📖 First time? Click for the 5-step Canon Wi-Fi setup guide',
         guideSteps: [
@@ -273,12 +334,18 @@
           'Tap <strong>Register a device for connection</strong>;',
           'Choose the <strong>same Wi-Fi router</strong> as your computer and enter the password;',
           'Tap <strong>Start pairing devices → OK</strong>;',
-          'When the camera shows <strong>"Start EOS Utility on computer"</strong>, click <strong>Auto Scan Camera</strong> → <strong>Read Shutter Count</strong> (press <strong>SET</strong> on the camera if prompted; note: camera exits pairing after ~1–2 min of inactivity).'
+          'When the camera shows <strong>"Start EOS Utility on computer"</strong>, click <strong>Auto Scan Camera</strong> → <strong>Full Wi-Fi Inspect</strong> (press <strong>SET</strong> on the camera if prompted; note: camera exits pairing after ~1–2 min of inactivity).'
         ],
         troubleshoot: '<strong>Troubleshooting:</strong> 1) Allow Local Network access if macOS prompts; 2) Ensure camera is awake on the "Start EOS Utility" screen; 3) Confirm camera and computer share the same router.',
         badge: 'Wi-Fi Read-Only Verified',
         lblShutter: 'Shutter Actuations',
         lblMirror: 'Mirror Actuations',
+        lblTotal: 'Total Counter (0x1015)',
+        lvPrefix: 'Live View / Video est. ',
+        mirrorNote: 'Optical viewfinder cycles',
+        totalNote: 'Extended body release total',
+        revealSerial: 'Verify Full Serial',
+        hideSerial: 'Mask Serial',
         savePng: 'Save Verification Card PNG',
         toggleLog: 'Diagnostic Log',
         copyLog: 'Copy Log',
@@ -287,23 +354,38 @@
         foundPrefix: 'Found ',
         foundSuffix: ' camera(s), auto-filled ',
         connecting: 'Connecting over Wi-Fi (PTP/IP)... check your camera screen for pairing confirmation.',
-        readOk: 'Read succeeded! Factory channel and PTP session closed safely.',
-        probeOk: 'Probe succeeded! Click "Read Shutter Count" to query counters.',
+        readOk: 'Full inspection completed! Factory channel and PTP session closed safely.',
+        probeOk: 'Probe succeeded! Click "Full Wi-Fi Inspect" to query full metrics.',
         copied: 'Sanitized diagnostic log copied to clipboard.',
         enterIp: 'Please enter the camera IP address.',
         probeOnly: 'Probe Only',
         fw: 'Firmware',
         sn: 'Serial',
-        cardHeader: 'AirShutter · Wi-Fi Camera Verification Report (Read-Only)',
+        kLens: 'Attached Lens',
+        kTempBat: 'Temperature / Battery',
+        kStorage: 'SD Card Slot & Shots Left',
+        kModelId: 'Hardware ModelID / Owner',
+        kErrLog: 'Error Log Consistency (0x1198)',
+        tempOk: 'Temp Normal',
+        tempWarn: 'Overheat Warning',
+        batLvl: 'Battery Level',
+        shotsLeft: 'Shots left',
+        errOk: '✅ Counter consistency OK',
+        errWarn: '⚠️ Historical error count > shutter count!',
+        errRecent: 'Recent error shutter snapshots: ',
+        none: 'Not detected',
+        cardHeader: 'AirShutter · Wi-Fi Camera Inspection Report (Read-Only)',
         cardFw: 'Firmware',
         cardSn: 'Serial (Masked)',
         cardTime: 'Timestamp',
-        cardProto: 'Protocol: PTP/IP (0x9052/0x9053 Read-Only)',
+        cardProto: 'Protocol: PTP/IP Read-Only Allowlist',
         langBtn: '简体中文'
       }
     };
 
     let lang = (navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en';
+    let showFullSerial = false;
+    let lastResult = null;
 
     const ipInput = document.getElementById('ipInput');
     const scanBtn = document.getElementById('scanBtn');
@@ -315,8 +397,15 @@
     const resultCard = document.getElementById('resultCard');
     const resModel = document.getElementById('resModel');
     const resMeta = document.getElementById('resMeta');
+    const revealSerialBtn = document.getElementById('revealSerialBtn');
     const resShutter = document.getElementById('resShutter');
+    const resLiveViewSub = document.getElementById('resLiveViewSub');
     const resMirror = document.getElementById('resMirror');
+    const resMirrorSub = document.getElementById('resMirrorSub');
+    const totalMetricBox = document.getElementById('totalMetricBox');
+    const resTotal = document.getElementById('resTotal');
+    const resTotalSub = document.getElementById('resTotalSub');
+    const detailGrid = document.getElementById('detailGrid');
     const diagLog = document.getElementById('diagLog');
     const saveCardBtn = document.getElementById('saveCardBtn');
     const toggleLogBtn = document.getElementById('toggleLogBtn');
@@ -324,7 +413,89 @@
     const langBtn = document.getElementById('langBtn');
 
     ipInput.value = localStorage.getItem('airshutter_last_ip') || '192.168.31.7';
-    let lastResult = null;
+
+    function uniquePreview(arr) {
+      const seen = [];
+      for (const n of (arr || [])) {
+        if (!seen.includes(n)) seen.push(n);
+        if (seen.length >= 4) break;
+      }
+      return seen.join(', ');
+    }
+
+    function renderResult() {
+      if (!lastResult) return;
+      const t = dict[lang];
+      const d = lastResult;
+      resultCard.classList.add('visible');
+      resModel.textContent = d.model || 'Unknown Camera';
+      const snVal = (showFullSerial && d.fullSerial) ? d.fullSerial : (d.maskedSerial || '-');
+      resMeta.textContent = `${t.fw} ${d.firmware || '-'} · ${t.sn} ${snVal} · ${d.timestamp}`;
+      if (d.fullSerial) {
+        revealSerialBtn.style.display = 'inline-block';
+        revealSerialBtn.textContent = showFullSerial ? t.hideSerial : t.revealSerial;
+      } else {
+        revealSerialBtn.style.display = 'none';
+      }
+
+      resShutter.textContent = d.hasShutter ? d.shutterCount.toLocaleString() : t.probeOnly;
+      resLiveViewSub.textContent = d.hasLiveViewRatio ? `${t.lvPrefix}${d.liveViewPercent.toFixed(1)}%` : '';
+      resMirror.textContent = d.hasMirror ? d.mirrorCount.toLocaleString() : '—';
+      resMirrorSub.textContent = d.hasMirror ? t.mirrorNote : '';
+
+      if (d.hasTotal) {
+        totalMetricBox.style.display = 'block';
+        resTotal.textContent = d.totalCount.toLocaleString();
+        resTotalSub.textContent = t.totalNote;
+      } else {
+        totalMetricBox.style.display = 'none';
+      }
+
+      const items = [];
+      if (d.lensName) items.push({ k: t.kLens, v: d.lensName, cls: '' });
+      if (d.hasTemp || d.hasBattery) {
+        const tempTxt = d.hasTemp ? (d.tempStatus === 0 ? t.tempOk : `${t.tempWarn} (${d.tempStatus})`) : '';
+        const batTxt = d.hasBattery ? `${t.batLvl} ${d.batteryLevel}` : '';
+        items.push({
+          k: t.kTempBat,
+          v: [tempTxt, batTxt].filter(Boolean).join(' · '),
+          cls: (d.hasTemp && d.tempStatus > 0) ? 'warn' : 'ok'
+        });
+      }
+      if (d.storageSummary || d.hasAvailableShots) {
+        const shotsTxt = d.hasAvailableShots ? `${t.shotsLeft} ${d.availableShots}` : '';
+        items.push({
+          k: t.kStorage,
+          v: [d.storageSummary, shotsTxt].filter(Boolean).join(' · '),
+          cls: ''
+        });
+      }
+      if (d.modelId || d.ownerName) {
+        items.push({
+          k: t.kModelId,
+          v: [d.modelId, d.ownerName ? `"${d.ownerName}"` : ''].filter(Boolean).join(' · '),
+          cls: ''
+        });
+      }
+      if (d.errorSnapshots && d.errorSnapshots.length > 0) {
+        const statusTxt = d.tamperWarning ? t.errWarn : t.errOk;
+        items.push({
+          k: t.kErrLog,
+          v: `${statusTxt} (${t.errRecent}${uniquePreview(d.errorSnapshots)})`,
+          cls: d.tamperWarning ? 'warn' : 'ok'
+        });
+      }
+
+      if (items.length > 0) {
+        detailGrid.style.display = 'grid';
+        detailGrid.innerHTML = items.map(it =>
+          `<div class="detail-item"><div class="detail-key">${it.k}</div><div class="detail-val ${it.cls}">${it.v}</div></div>`
+        ).join('');
+      } else {
+        detailGrid.style.display = 'none';
+      }
+      diagLog.textContent = d.diagnosticLog || '';
+    }
 
     function applyLang() {
       const t = dict[lang];
@@ -341,19 +512,22 @@
       document.getElementById('resBadge').textContent = t.badge;
       document.getElementById('lblShutter').textContent = t.lblShutter;
       document.getElementById('lblMirror').textContent = t.lblMirror;
+      document.getElementById('lblTotal').textContent = t.lblTotal;
       saveCardBtn.textContent = t.savePng;
       toggleLogBtn.textContent = t.toggleLog;
       copyLogBtn.textContent = t.copyLog;
       langBtn.textContent = t.langBtn;
-      if (lastResult) {
-        resMeta.textContent = `${t.fw} ${lastResult.firmware || '-'} · ${t.sn} ${lastResult.maskedSerial || '-'} · ${lastResult.timestamp}`;
-        resShutter.textContent = lastResult.hasShutter ? lastResult.shutterCount.toLocaleString() : t.probeOnly;
-      }
+      renderResult();
     }
 
     langBtn.addEventListener('click', () => {
       lang = lang === 'zh' ? 'en' : 'zh';
       applyLang();
+    });
+
+    revealSerialBtn.addEventListener('click', () => {
+      showFullSerial = !showFullSerial;
+      renderResult();
     });
 
     function setStatus(type, msg) {
@@ -409,6 +583,7 @@
       }
       localStorage.setItem('airshutter_last_ip', ip);
       setLoading(true);
+      showFullSerial = false;
       setStatus('info', t.connecting);
       try {
         const resp = await fetch(endpoint, {
@@ -422,12 +597,7 @@
           return;
         }
         lastResult = data;
-        resultCard.classList.add('visible');
-        resModel.textContent = data.model || 'Unknown Camera';
-        resMeta.textContent = `${t.fw} ${data.firmware || '-'} · ${t.sn} ${data.maskedSerial || '-'} · ${data.timestamp}`;
-        resShutter.textContent = data.hasShutter ? data.shutterCount.toLocaleString() : t.probeOnly;
-        resMirror.textContent = data.hasMirror ? data.mirrorCount.toLocaleString() : '—';
-        diagLog.textContent = data.diagnosticLog || '';
+        renderResult();
         setStatus('info', data.hasShutter ? t.readOk : t.probeOk);
       } catch (e) {
         setStatus('err', e.message);
@@ -452,57 +622,104 @@
     saveCardBtn.addEventListener('click', () => {
       if (!lastResult) return;
       const t = dict[lang];
+      const d = lastResult;
       const canvas = document.createElement('canvas');
       canvas.width = 960;
-      canvas.height = 520;
+      canvas.height = 640;
       const ctx = canvas.getContext('2d');
 
-      const grad = ctx.createLinearGradient(0, 0, 960, 520);
+      const grad = ctx.createLinearGradient(0, 0, 960, 640);
       grad.addColorStop(0, '#0f172a');
       grad.addColorStop(1, '#1e293b');
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 960, 520);
+      ctx.fillRect(0, 0, 960, 640);
 
       ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 4;
-      ctx.strokeRect(24, 24, 912, 472);
+      ctx.strokeRect(24, 24, 912, 592);
 
       ctx.fillStyle = '#38bdf8';
-      ctx.font = 'bold 26px -apple-system, sans-serif';
-      ctx.fillText(t.cardHeader, 56, 78);
+      ctx.font = 'bold 24px -apple-system, sans-serif';
+      ctx.fillText(t.cardHeader, 56, 74);
 
       ctx.fillStyle = '#f8fafc';
-      ctx.font = 'bold 40px -apple-system, sans-serif';
-      ctx.fillText(lastResult.model || 'Canon EOS', 56, 146);
+      ctx.font = 'bold 38px -apple-system, sans-serif';
+      ctx.fillText(d.model || 'Canon EOS', 56, 134);
 
       ctx.fillStyle = '#94a3b8';
-      ctx.font = '22px -apple-system, sans-serif';
-      ctx.fillText(`${t.cardFw}: ${lastResult.firmware || '-'}    ${t.cardSn}: ${lastResult.maskedSerial || '-'}`, 56, 188);
+      ctx.font = '20px -apple-system, sans-serif';
+      const metaParts = [
+        `${t.cardFw}: ${d.firmware || '-'}`,
+        `${t.cardSn}: ${d.maskedSerial || '-'}`,
+        d.modelId ? `ID: ${d.modelId}` : ''
+      ].filter(Boolean).join('   |   ');
+      ctx.fillText(metaParts, 56, 174);
 
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(56, 224, 405, 165);
-      ctx.fillRect(499, 224, 405, 165);
+      // 3 metric boxes
+      const boxes = [
+        { label: t.lblShutter, val: d.hasShutter ? d.shutterCount.toLocaleString() : 'N/A', sub: d.hasLiveViewRatio ? `${t.lvPrefix}${d.liveViewPercent.toFixed(1)}%` : '' },
+        { label: t.lblMirror, val: d.hasMirror ? d.mirrorCount.toLocaleString() : '—', sub: d.hasMirror ? t.mirrorNote : '' },
+        { label: t.lblTotal, val: d.hasTotal ? d.totalCount.toLocaleString() : '—', sub: d.hasTotal ? t.totalNote : '' }
+      ];
+      boxes.forEach((b, idx) => {
+        const x = 56 + idx * 290;
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(x, 206, 270, 152);
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x, 206, 270, 152);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '18px -apple-system, sans-serif';
+        ctx.fillText(b.label, x + 20, 244);
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = 'bold 44px -apple-system, sans-serif';
+        ctx.fillText(b.val, x + 20, 304);
+
+        if (b.sub) {
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '15px -apple-system, sans-serif';
+          ctx.fillText(b.sub, x + 20, 338);
+        }
+      });
+
+      // Extended hardware inspection box
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+      ctx.fillRect(56, 382, 850, 152);
       ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(56, 224, 405, 165);
-      ctx.strokeRect(499, 224, 405, 165);
+      ctx.strokeRect(56, 382, 850, 152);
 
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '22px -apple-system, sans-serif';
-      ctx.fillText(t.lblShutter, 84, 272);
-      ctx.fillText(t.lblMirror, 527, 272);
+      ctx.font = '18px -apple-system, sans-serif';
+      let y = 418;
+      const drawLine = (label, value, color) => {
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText(`${label}: `, 78, y);
+        const w = ctx.measureText(`${label}: `).width;
+        ctx.fillStyle = color || '#f8fafc';
+        ctx.fillText(value, 78 + w, y);
+        y += 34;
+      };
 
-      ctx.fillStyle = '#38bdf8';
-      ctx.font = 'bold 58px -apple-system, sans-serif';
-      ctx.fillText(lastResult.hasShutter ? String(lastResult.shutterCount) : 'N/A', 84, 348);
-      ctx.fillText(lastResult.hasMirror ? String(lastResult.mirrorCount) : '—', 527, 348);
+      drawLine(t.kLens, d.lensName || t.none, '#f8fafc');
+      const healthStr = [
+        d.hasTemp ? (d.tempStatus === 0 ? t.tempOk : `${t.tempWarn} (${d.tempStatus})`) : '',
+        d.hasBattery ? `${t.batLvl} ${d.batteryLevel}` : '',
+        d.storageSummary || ''
+      ].filter(Boolean).join('   |   ') || '—';
+      drawLine(t.kTempBat, healthStr, '#4ade80');
+
+      const errStr = (d.errorSnapshots && d.errorSnapshots.length > 0)
+        ? `${d.tamperWarning ? t.errWarn : t.errOk} (${uniquePreview(d.errorSnapshots)})`
+        : '—';
+      drawLine(t.kErrLog, errStr, d.tamperWarning ? '#f87171' : '#4ade80');
 
       ctx.fillStyle = '#64748b';
-      ctx.font = '20px -apple-system, sans-serif';
-      ctx.fillText(`${t.cardTime}: ${lastResult.timestamp}    ${t.cardProto}`, 56, 452);
+      ctx.font = '18px -apple-system, sans-serif';
+      ctx.fillText(`${t.cardTime}: ${d.timestamp}    |    ${t.cardProto}`, 56, 580);
 
       const link = document.createElement('a');
-      link.download = `airshutter-${(lastResult.model || 'camera').replace(/\s+/g, '_')}.png`;
+      link.download = `airshutter-${(d.model || 'camera').replace(/\s+/g, '_')}.png`;
       link.href = canvas.toDataURL('image/png');
       link.click();
     });

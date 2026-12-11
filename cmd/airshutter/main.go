@@ -14,7 +14,7 @@ import (
 	"airshutter/pkg/webui"
 )
 
-const version = "v0.3.0"
+const version = "v0.4.0"
 
 func main() {
 	if len(os.Args) < 2 {
@@ -32,6 +32,8 @@ func main() {
 		runProbe(os.Args[2:])
 	case "read":
 		runRead(os.Args[2:])
+	case "inspect":
+		runInspect(os.Args[2:])
 	case "version", "--version", "-v":
 		fmt.Printf("AirShutter %s\n", version)
 	case "help", "--help", "-h":
@@ -78,7 +80,8 @@ func printUsage() {
 	fmt.Println("  airshutter [ui] [--addr 127.0.0.1:18080]   启动本地极简网页界面（双击默认模式）")
 	fmt.Println("  airshutter scan                            自动扫描局域网内的佳能 Wi-Fi 相机")
 	fmt.Println("  airshutter probe --ip <相机IP> [--port 15740] [--dump-log report.txt] [--debug]")
-	fmt.Println("  airshutter read  --ip <相机IP> [--verify-diff] [--dump-log report.txt] [--debug]")
+	fmt.Println("  airshutter read    --ip <相机IP> [--verify-diff] [--dump-log report.txt] [--debug]")
+	fmt.Println("  airshutter inspect [--ip <相机IP>] [--dump-log inspect.txt] [--debug]")
 	fmt.Println("  airshutter version")
 	fmt.Println()
 	fmt.Println("说明:")
@@ -261,6 +264,58 @@ func runRead(args []string) {
 			os.Exit(1)
 		}
 		fmt.Printf("已将脱敏报告与读取结果保存至: %s\n", *dumpLog)
+	}
+}
+
+func runInspect(args []string) {
+	fs := flag.NewFlagSet("inspect", flag.ExitOnError)
+	ip := fs.String("ip", "", "相机在局域网中的 IP 地址 (留空则自动 mDNS 扫描)")
+	port := fs.Int("port", ptpip.DefaultPort, "PTP/IP 端口 (默认 15740)")
+	timeout := fs.Duration("timeout", 20*time.Second, "连接与通信超时时间")
+	dumpLog := fs.String("dump-log", "", "将完整只读探测报告保存到指定文件")
+	debug := fs.Bool("debug", false, "打印底层 PTP/IP 十六进制报文日志")
+	_ = fs.Parse(args)
+
+	targetIP := strings.TrimSpace(*ip)
+	if targetIP == "" {
+		fmt.Println("未指定 IP，正在被动扫描局域网内的佳能 Wi-Fi 相机...")
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		cams, err := (ptpip.MDNSDiscoverer{}).Discover(ctx)
+		cancel()
+		if err != nil || len(cams) == 0 {
+			fmt.Fprintln(os.Stderr, "未自动扫描到相机，请通过 --ip 手动指定，例如: airshutter inspect --ip 192.168.31.7")
+			os.Exit(1)
+		}
+		targetIP = cams[0].IP
+		fmt.Printf("已发现相机: %s (%s)\n", cams[0].Name, targetIP)
+	}
+
+	fmt.Printf("正在连接相机 %s:%d 进行全维度只读探测...\n", targetIP, *port)
+	client, info, err := connectAndFetchInfo(targetIP, *port, *timeout, *debug)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "连接失败: %v\n", err)
+		os.Exit(1)
+	}
+	defer func() {
+		_ = client.CloseSession()
+		_ = client.Close()
+	}()
+
+	rep, err := canon.InspectCamera(client, info)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "探测过程出现部分错误: %v\n", err)
+	}
+
+	out := canon.FormatInspectReport(rep)
+	fmt.Println()
+	fmt.Print(out)
+
+	if *dumpLog != "" {
+		if err := os.WriteFile(*dumpLog, []byte(out), 0644); err != nil {
+			fmt.Fprintf(os.Stderr, "保存报告失败: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Printf("已将探测报告保存至: %s\n", *dumpLog)
 	}
 }
 

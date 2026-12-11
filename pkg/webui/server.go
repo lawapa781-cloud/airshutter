@@ -26,16 +26,34 @@ type apiRequest struct {
 }
 
 type apiResponse struct {
-	Model         string `json:"model,omitempty"`
-	Firmware      string `json:"firmware,omitempty"`
-	MaskedSerial  string `json:"maskedSerial,omitempty"`
-	HasShutter    bool   `json:"hasShutter"`
-	ShutterCount  uint32 `json:"shutterCount"`
-	HasMirror     bool   `json:"hasMirror"`
-	MirrorCount   uint32 `json:"mirrorCount"`
-	Timestamp     string `json:"timestamp,omitempty"`
-	DiagnosticLog string `json:"diagnosticLog,omitempty"`
-	Error         string `json:"error,omitempty"`
+	Model             string   `json:"model,omitempty"`
+	Firmware          string   `json:"firmware,omitempty"`
+	MaskedSerial      string   `json:"maskedSerial,omitempty"`
+	FullSerial        string   `json:"fullSerial,omitempty"`
+	ModelID           string   `json:"modelId,omitempty"`
+	HasShutter        bool     `json:"hasShutter"`
+	ShutterCount      uint32   `json:"shutterCount"`
+	HasMirror         bool     `json:"hasMirror"`
+	MirrorCount       uint32   `json:"mirrorCount"`
+	HasTotal          bool     `json:"hasTotal"`
+	TotalCount        uint32   `json:"totalCount"`
+	HasLiveViewRatio  bool     `json:"hasLiveViewRatio"`
+	LiveViewPercent   float64  `json:"liveViewPercent"`
+	LensName          string   `json:"lensName,omitempty"`
+	HasBattery        bool     `json:"hasBattery"`
+	BatteryLevel      uint32   `json:"batteryLevel"`
+	HasTemp           bool     `json:"hasTemp"`
+	TempStatus        uint32   `json:"tempStatus"`
+	CameraTime        string   `json:"cameraTime,omitempty"`
+	HasAvailableShots bool     `json:"hasAvailableShots"`
+	AvailableShots    uint32   `json:"availableShots"`
+	OwnerName         string   `json:"ownerName,omitempty"`
+	StorageSummary    string   `json:"storageSummary,omitempty"`
+	ErrorSnapshots    []uint32 `json:"errorSnapshots,omitempty"`
+	TamperWarning     bool     `json:"tamperWarning"`
+	Timestamp         string   `json:"timestamp,omitempty"`
+	DiagnosticLog     string   `json:"diagnosticLog,omitempty"`
+	Error             string   `json:"error,omitempty"`
 }
 
 // Serve starts the local Web UI server and opens the user's browser.
@@ -109,10 +127,10 @@ func handleCamera(readShutter bool) http.HandlerFunc {
 			IP:           ip,
 			Port:         port,
 			FriendlyName: "AirShutter",
-			Timeout:      15 * time.Second,
+			Timeout:      20 * time.Second,
 		})
 
-		ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
+		ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
 		defer cancel()
 
 		if err := client.Connect(ctx); err != nil {
@@ -139,6 +157,7 @@ func handleCamera(readShutter bool) http.HandlerFunc {
 			Model:         info.Model,
 			Firmware:      info.DeviceVersion,
 			MaskedSerial:  canon.MaskSerialNumber(info.SerialNumber),
+			FullSerial:    strings.TrimSpace(info.SerialNumber),
 			Timestamp:     time.Now().Format("2006-01-02 15:04:05"),
 			DiagnosticLog: canon.FormatDiagnosticReport(info, client.CameraHandshakeInfo()),
 		}
@@ -151,13 +170,7 @@ func handleCamera(readShutter bool) http.HandlerFunc {
 				})
 				return
 			}
-			if info.SupportsOperation(0x9114) {
-				_, _, _ = client.SendOperation(0x9114, nil, 1)
-			}
-			if info.SupportsOperation(0x9115) {
-				_, _, _ = client.SendOperation(0x9115, nil, 1)
-			}
-			snap, err := canon.ReadCounters(client)
+			rep, err := canon.InspectCamera(client, info)
 			if err != nil {
 				writeJSON(w, http.StatusBadGateway, apiResponse{
 					Error:         fmt.Sprintf("读取快门失败: %v", err),
@@ -165,10 +178,36 @@ func handleCamera(readShutter bool) http.HandlerFunc {
 				})
 				return
 			}
-			res.HasShutter = true
-			res.ShutterCount = snap.ShutterCount
-			res.HasMirror = snap.HasMirror
-			res.MirrorCount = snap.MirrorCount
+			res.HasShutter = len(rep.ShutterRaw) > 0
+			res.ShutterCount = rep.ShutterCount
+			res.HasMirror = rep.HasMirror
+			res.MirrorCount = rep.MirrorCount
+			res.HasTotal = rep.HasTotal
+			res.TotalCount = rep.TotalCount
+			if pct, ok := rep.LiveViewPercent(); ok {
+				res.HasLiveViewRatio = true
+				res.LiveViewPercent = pct
+			}
+			res.LensName = rep.LensName()
+			res.ModelID = rep.ModelIDHex()
+			if bat, ok := rep.BatteryLevel(); ok {
+				res.HasBattery = true
+				res.BatteryLevel = bat
+			}
+			if tmp, ok := rep.TempStatus(); ok {
+				res.HasTemp = true
+				res.TempStatus = tmp
+			}
+			res.CameraTime = rep.CameraTimeString()
+			if shots, ok := rep.AvailableShots(); ok {
+				res.HasAvailableShots = true
+				res.AvailableShots = shots
+			}
+			res.OwnerName = rep.OwnerName()
+			res.StorageSummary = rep.StorageSummary()
+			res.ErrorSnapshots = rep.ErrorSnapshots
+			res.TamperWarning = rep.TamperWarning
+			res.DiagnosticLog = canon.FormatInspectReport(rep) + "\n" + res.DiagnosticLog
 		}
 
 		writeJSON(w, http.StatusOK, res)
