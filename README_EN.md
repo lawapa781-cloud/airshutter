@@ -15,9 +15,10 @@ AirShutter is built for Canon cameras that **do not write shutter actuation coun
 | Category | Models | Status | Notes |
 | :--- | :--- | :--- | :--- |
 | **Hardware Verified** | **Canon EOS 77D** (Firmware `3-1.0.2`, DIGIC 7) | ✅ **Verified** | Shutter (`0x1001`) + Mirror (`0x100B`) verified with multi-shot diff (`+15` / `+11`) |
-| **Entry / Mid DSLRs** | 750D, 760D, 800D, 850D, 200D (SL2), 200D II (SL3) | 🧪 Likely Compatible | Same-generation Wi-Fi architecture; test safely with `probe` first |
-| **Enthusiast / Pro DSLRs** | 70D, 80D, 90D, 6D, 6D Mark II, 5D Mark IV | 🧪 Likely Compatible | 5D4 `0x1001` / `0x100B` addresses confirmed over USB in `openshuttercounter` |
-| **Mirrorless (M / R)** | M5, M6, M6 II, M50, M50 II, M100, M200, EOS R / RP | 🧪 Community Testing | Mirrorless bodies skip mirror count and display shutter count only |
+| **Entry / Mid DSLRs** | 750D, 760D, 800D, 850D, 200D (SL2), 200D II (SL3), 1500D, 3000D | 🧪 Likely Compatible | Full 24-bit counter decoding (supports > 65,535 actuations up to 16.7M) |
+| **Enthusiast / Pro DSLRs** | 70D, 80D, 90D, 6D, 6D Mark II, 5D Mark IV | 🧪 Likely Compatible | 5D4 addresses confirmed; 6D / 70D (DIGIC 5+) includes automatic `0xD1AC` fallback |
+| **Mirrorless (M / EOS R)** | M5, M6, M6 II, M50, M50 II, M100, M200, EOS R (1st gen) | 🧪 Community Testing | Mirrorless bodies automatically hide mirror count & Live View ratio |
+| **Newer EOS R Bodies** | R5, R6, R6 II, R7, R8, R10, R50, R100, RP, R3 | ℹ️ Stored in EXIF | Straight-out-of-camera JPG / CR3 `CameraInfo` already embeds total exposure count |
 | **Not Supported** | Non-Wi-Fi older bodies (5D3, 700D, 60D) & other brands | — Unsupported | No built-in Wi-Fi; use traditional USB tools |
 
 > Owners of compatible models are welcome to export a sanitized report via `--dump-log` and open a GitHub Issue to upgrade the status to ✅ Verified!
@@ -43,10 +44,10 @@ Canon's `0x9052` / `0x9053` factory channel also accepts dangerous write command
 4. Tap **Start pairing devices → OK**.
 5. Once the camera shows **"Connecting to computer / Start EOS Utility on computer"**, run AirShutter on your computer (note: the camera exits pairing after ~1–2 minutes of inactivity to save power, so open AirShutter first).
 
-### 2. Local Web UI (Recommended · v0.4.0 Full Inspection)
+### 2. Local Web UI (Recommended · v0.4.2 Full Inspection)
 Double-click `airshutter` (or `airshutter.exe` on Windows) to open the bilingual local Web UI in your browser:
 - Click **Auto Scan Camera** (passive mDNS discovery, no Err 11) → **Full Wi-Fi Inspect**;
-- Reads **Shutter Count (`0x1001`)**, **Mirror Count (`0x100B`) + estimated Live View / Video %**, **Extended Total Counter (`0x1015`)**, **Historical Error Log Anti-Tamper Check (`0x1198`)**, **Attached Lens Model**, **Temperature / Battery / SD Card Slot**, plus an on-screen **Verify Full Serial** toggle for bottom-sticker checking;
+- Reads **Shutter Count (`0x1001`, full 24-bit decoding for high-mileage bodies > 65,535 up to 16.7M)**, **Mirror Count (`0x100B`) + estimated Live View / Video %**, **Extended Total Counter (`0x1015`)**, **Historical Error Log Anti-Tamper Check (`0x1198`)**, **Attached Lens Model**, **Temperature / Battery / SD Card Slot**, automatic `0xD1AC` fallback for DIGIC 5+ (`6D / 70D`), plus an on-screen **Verify Full Serial** toggle for bottom-sticker checking;
 - Export a **PNG Verification Card** (with masked serial for safe public sharing).
 
 ### 3. CLI Mode

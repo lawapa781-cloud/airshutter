@@ -213,10 +213,11 @@
         modelsTitle: '支持机型一览',
         thCat: '类别', thModel: '机型列表', thStatus: '支持状态', thNote: '说明',
         rows: [
-          ['已真机实测', '<strong>Canon EOS 77D</strong>（固件 3-1.0.2）', '<span style="color:#4ade80;">✅ 实测精确</span>', '快门数 + 反光板数均通过多张拍照差值核验'],
-          ['入门 / 进阶单反', '750D、760D、800D、850D、200D、200D II', '<span style="color:#38bdf8;">🧪 高概率兼容</span>', '自带 Wi-Fi 且同代架构，可先用“仅探测连通性”验证'],
-          ['中高端单反', '70D、80D、90D、6D、6D Mark II、5D Mark IV', '<span style="color:#38bdf8;">🧪 高概率兼容</span>', '其中 5D4 地址已在参考开源项目中通过 USB 验证'],
-          ['佳能微单', 'M5、M6、M6 II、M50、M50 II、M100、M200、EOS R / RP', '<span style="color:#38bdf8;">🧪 待众包实测</span>', '无反光板机型会自动跳过反光板计数，仅显示快门数'],
+          ['已真机实测', '<strong>Canon EOS 77D</strong>（固件 3-1.0.2）', '<span style="color:#4ade80;">✅ 实测精确</span>', '快门数 + 反光板数 + 镜头/异常日志均通过真机差值核验'],
+          ['入门 / 进阶单反', '750D、760D、800D、850D、200D、200D II、1500D、3000D', '<span style="color:#38bdf8;">🧪 高概率兼容</span>', '自带 Wi-Fi，完整 24 位解码（支持超过 65,535 次高快门机身）'],
+          ['中高端单反', '70D、80D、90D、6D、6D Mark II、5D Mark IV', '<span style="color:#38bdf8;">🧪 高概率兼容</span>', '5D4 地址已验证；6D / 70D 已内置 0xD1AC 自动回退兼容'],
+          ['佳能微单 (M / 初代 R)', 'M5、M6、M6 II、M50、M50 II、M100、M200、EOS R (初代)', '<span style="color:#38bdf8;">🧪 待众包实测</span>', '无反光板机型自动隐藏反光板计数，仅显示快门数'],
+          ['新款 R 系专微', 'R5、R6、R6 II、R7、R8、R10、R50、R100、RP、R3', '<span style="color:#a78bfa;">ℹ️ 照片含计数</span>', '直出 JPG / CR3 底层 CameraInfo 已含总曝光计数'],
           ['暂不支持', '无 Wi-Fi 老机身（如 5D3、700D、60D 等）及其他品牌', '<span style="color:#9ca3af;">— 暂不支持</span>', '无内置无线模块，需通过传统 USB 数据线方式读取']
         ]
       },
@@ -246,10 +247,11 @@
         modelsTitle: 'Supported & Compatible Models',
         thCat: 'Category', thModel: 'Models', thStatus: 'Status', thNote: 'Notes',
         rows: [
-          ['Hardware Verified', '<strong>Canon EOS 77D</strong> (Firmware 3-1.0.2)', '<span style="color:#4ade80;">✅ Verified</span>', 'Shutter & mirror counts verified via multi-shot diff'],
-          ['Entry / Mid DSLRs', '750D, 760D, 800D, 850D, 200D (SL2), 200D II (SL3)', '<span style="color:#38bdf8;">🧪 Likely Compatible</span>', 'Same-gen Wi-Fi architecture; test safely with Probe first'],
-          ['Enthusiast / Pro DSLRs', '70D, 80D, 90D, 6D, 6D Mark II, 5D Mark IV', '<span style="color:#38bdf8;">🧪 Likely Compatible</span>', '5D4 addresses confirmed over USB in openshuttercounter'],
-          ['Mirrorless (M / R)', 'M5, M6, M6 II, M50, M50 II, M100, M200, EOS R / RP', '<span style="color:#38bdf8;">🧪 Community Testing</span>', 'Mirrorless bodies skip mirror count and show shutter only'],
+          ['Hardware Verified', '<strong>Canon EOS 77D</strong> (Firmware 3-1.0.2)', '<span style="color:#4ade80;">✅ Verified</span>', 'Shutter, mirror, lens & error logs verified on hardware'],
+          ['Entry / Mid DSLRs', '750D, 760D, 800D, 850D, 200D (SL2), 200D II (SL3), 1500D, 3000D', '<span style="color:#38bdf8;">🧪 Likely Compatible</span>', 'Full 24-bit counter decoding (supports > 65,535 actuations)'],
+          ['Enthusiast / Pro DSLRs', '70D, 80D, 90D, 6D, 6D Mark II, 5D Mark IV', '<span style="color:#38bdf8;">🧪 Likely Compatible</span>', '5D4 confirmed; 6D / 70D includes automatic 0xD1AC fallback'],
+          ['Mirrorless (M / EOS R)', 'M5, M6, M6 II, M50, M50 II, M100, M200, EOS R (1st gen)', '<span style="color:#38bdf8;">🧪 Community Testing</span>', 'Mirrorless bodies hide mirror count and show shutter only'],
+          ['Newer EOS R Bodies', 'R5, R6, R6 II, R7, R8, R10, R50, R100, RP, R3', '<span style="color:#a78bfa;">ℹ️ Stored in EXIF</span>', 'Original JPG / CR3 CameraInfo already embeds exposure count'],
           ['Not Supported', 'Non-Wi-Fi older bodies (5D3, 700D, 60D) & other brands', '<span style="color:#9ca3af;">— Unsupported</span>', 'No built-in Wi-Fi; use traditional USB tools']
         ]
       }

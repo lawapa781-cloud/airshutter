@@ -14,7 +14,7 @@ import (
 	"airshutter/pkg/webui"
 )
 
-const version = "v0.4.1"
+const version = "v0.4.2"
 
 func main() {
 	if len(os.Args) < 2 {
@@ -155,7 +155,9 @@ func runProbe(args []string) {
 	fmt.Print(report)
 
 	if info.SupportsOperation(canon.OpCanonFactorySend) && info.SupportsOperation(canon.OpCanonFactoryRecv) {
-		fmt.Println("[结果] 该机型支持佳能工厂通道 (0x9052 / 0x9053)，可执行 airshutter read 读取快门数！")
+		fmt.Println("[结果] 该机型支持佳能工厂通道 (0x9052 / 0x9053)，可执行 airshutter inspect 或 airshutter read 读取快门数！")
+	} else if info.SupportsOperation(canon.OpCanonGetEvent) || info.SupportsOperation(canon.OpGetDevicePropValue) {
+		fmt.Println("[结果] 未检测到 0x9052 / 0x9053，但支持标准 EOS 属性读取，可执行 airshutter inspect 尝试 0xD1AC (6D/70D 等) 快门回退读取。")
 	} else {
 		fmt.Println("[结果] 未在支持列表中检测到 0x9052 / 0x9053。")
 	}
@@ -196,23 +198,36 @@ func runRead(args []string) {
 			_ = client.Close()
 		}()
 
-		if !info.SupportsOperation(canon.OpCanonFactorySend) || !info.SupportsOperation(canon.OpCanonFactoryRecv) {
-			fmt.Fprintf(os.Stderr, "错误: 设备 %s 不支持佳能只读工厂通道 (0x9052 / 0x9053)。\n", info.Model)
-			os.Exit(1)
-		}
-
 		// Standard Canon EOS Utility remote-mode init so the camera exits the pairing wait screen cleanly.
-		if info.SupportsOperation(0x9114) {
-			_, _, _ = client.SendOperation(0x9114, nil, 1)
+		if info.SupportsOperation(canon.OpCanonSetRemoteMode) {
+			_, _, _ = client.SendOperation(canon.OpCanonSetRemoteMode, nil, 1)
 		}
-		if info.SupportsOperation(0x9115) {
-			_, _, _ = client.SendOperation(0x9115, nil, 1)
+		if info.SupportsOperation(canon.OpCanonSetEventMode) {
+			_, _, _ = client.SendOperation(canon.OpCanonSetEventMode, nil, 1)
 		}
 
-		snap, err := canon.ReadCounters(client)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "读取快门失败: %v\n", err)
-			os.Exit(1)
+		var snap *canon.CounterSnapshot
+		if info.SupportsOperation(canon.OpCanonFactorySend) && info.SupportsOperation(canon.OpCanonFactoryRecv) {
+			var rerr error
+			snap, rerr = canon.ReadCounters(client)
+			if rerr != nil {
+				fmt.Fprintf(os.Stderr, "读取快门失败: %v\n", rerr)
+				os.Exit(1)
+			}
+		} else {
+			// Fallback to InspectCamera so legacy DIGIC 5+ (e.g. 6D / 70D 0xD1AC) also works in `airshutter read`
+			irep, ierr := canon.InspectCamera(client, info)
+			if ierr != nil || !irep.HasShutter {
+				fmt.Fprintf(os.Stderr, "错误: 设备 %s 不支持 0x9052/0x9053 且未返回 0xD1AC 快门属性。\n", info.Model)
+				os.Exit(1)
+			}
+			snap = &canon.CounterSnapshot{
+				ShutterCount: irep.ShutterCount,
+				ShutterRaw:   irep.ShutterRaw,
+				MirrorCount:  irep.MirrorCount,
+				MirrorRaw:    irep.MirrorRaw,
+				HasMirror:    irep.HasMirror,
+			}
 		}
 		report := canon.FormatDiagnosticReport(info, client.CameraHandshakeInfo())
 		return info, snap, report
