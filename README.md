@@ -5,6 +5,9 @@
 **无需数据线，通过 Wi-Fi 查相机快门数（开源免费 / 跨平台单文件）**  
 **Cable-free Camera Shutter Counter over Wi-Fi (Open-source, Free, Single Binary)**
 
+> 🌐 **官方在线工具站（中国大陆直连访问）**：[https://www.minilove.cc/](https://www.minilove.cc/)  
+> 支持全品牌相机型号快门查询导航、佳能 Wi-Fi 免线直查、索尼/富士/尼康/佳能 R 系传原图秒查、快门寿命健康度验机卡与 CMOS 灰尘/坏点检测。
+
 AirShutter 专为**“照片里不写快门数、传统必须插数据线才能查看”**的佳能相机打造。**无需拍照片、也无需上传原图到任何网站**，直接通过相机自带 Wi-Fi（PTP/IP ISO-15740 协议）只读读取机身内部真实的快门与反光板次数，无需数据线、无需安装驱动或官方 SDK，零 CGO 依赖，支持 Windows / macOS / Linux 单文件运行。
 
 ---

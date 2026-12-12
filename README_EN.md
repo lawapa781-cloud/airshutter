@@ -4,6 +4,9 @@
 
 **Cable-free Camera Shutter Counter over Wi-Fi (Open-source, Free, Single Binary)**
 
+> 🌐 **Official Web Portal**: [https://www.minilove.cc/](https://www.minilove.cc/)  
+> All-brand camera shutter lookup, Canon Wi-Fi wireless checker, local browser EXIF shutter reader (Sony / Fujifilm / Nikon / Canon EOS R), shutter lifespan card & CMOS dust/hot-pixel inspector.
+
 AirShutter is built for Canon cameras that **do not write shutter actuation counts into photo EXIF metadata** and normally require a USB data cable to check. **No photo shooting or image upload is required** — AirShutter connects directly to your camera over its built-in Wi-Fi (PTP/IP ISO-15740) in strict read-only mode to read the real shutter and mirror actuation counters. Zero CGO dependencies, single executable for Windows / macOS / Linux.
 
 ---
